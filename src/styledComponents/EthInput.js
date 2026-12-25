@@ -1,20 +1,35 @@
 import styled from "styled-components";
 
-export const EthInput = styled.div`
+export const EthInput = styled.form`
   display: flex;
-  justify-content: center;
-  alight-items: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   width: 100%;
-  height: 45px;
-  div {
-    justify-content: center;
+  max-width: 340px;
+  text-align: left;
+  label {
+    font-weight: 600;
   }
-  input {
-    height: 45px;
-    max-width: 250px;
+  .row {
+    display: flex;
+    gap: 8px;
   }
-
-  .chakra-input__right-addon {
-    height: 45px;
+  .field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    input {
+      padding-right: 48px;
+      font-variant-numeric: tabular-nums;
+    }
+    span {
+      position: absolute;
+      top: 0;
+      right: 12px;
+      line-height: 44px;
+      color: var(--muted);
+      pointer-events: none;
+    }
   }
 `;

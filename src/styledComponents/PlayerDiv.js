@@ -1,50 +1,57 @@
 import styled from "styled-components";
-export const PlayerDiv = styled.div`
-  width: 100%;
-  .player {
-    height: 100%;
-    display: flex;
-    padding: 0 20px;
-    background-color: ${(props) =>
-      props.current === "current" ? "#222" : "#333"};
-    margin: 1px;
-    align-items: center;
-    .wrap {
-      max-width: fit-content;
-      display: flex;
-    }
-    h1 {
-      font-size: 1.25rem;
-      font-weight: 400;
-    }
-    p {
-      white-space: nowrap;
+
+export const PlayerDiv = styled.li`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  &.current {
+    background: var(--lime);
+  }
+  &.winner {
+    background: var(--ink);
+    color: var(--lime);
+    .status,
+    .bet {
+      color: inherit;
     }
   }
-
-  @media (max-width: 800px) {
-    width: unset;
-    height: 100%;
-
-    .player {
-      align-items: center;
-      p {
-        font-size: 1rem;
-      }
-      h1 {
-        font-size: 1.25rem;
-      }
-    }
+  &.away .name {
+    color: var(--muted);
   }
-
-  @media (max-width: 500px) {
-    .player {
-      p {
-        font-size: 0.7rem;
-      }
-      h1 {
-        font-size: 1.1rem;
-      }
-    }
+  .who {
+    flex: 1;
+    min-width: 0;
+  }
+  .name {
+    font-weight: 600;
+  }
+  .status,
+  .bet {
+    color: #55524d;
+    font-size: 0.875rem;
+  }
+  .kick {
+    margin-left: 8px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--coral-ink);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .kick:hover:not(:disabled) {
+    border-color: var(--coral-ink);
+  }
+  .numbers {
+    text-align: right;
+  }
+  .score {
+    font-size: 1.4rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
   }
 `;

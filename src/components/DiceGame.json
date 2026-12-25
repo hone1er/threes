@@ -1,25 +1,94 @@
 {
-  "address": "0x6948a4a01bE823356F563f64ce3CA43Ea3499583",
+  "address": "",
   "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_referee",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "_roundTimeout",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidShortString",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "str",
+          "type": "string"
+        }
+      ],
+      "name": "StringTooLong",
+      "type": "error"
+    },
     {
       "anonymous": false,
       "inputs": [
         {
-          "indexed": false,
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "round",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
           "internalType": "address",
-          "name": "_from",
+          "name": "player",
           "type": "address"
         },
         {
           "indexed": false,
           "internalType": "uint256",
-          "name": "_gameId",
+          "name": "amount",
           "type": "uint256"
+        }
+      ],
+      "name": "BetCancelled",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "round",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "player",
+          "type": "address"
         },
         {
           "indexed": false,
           "internalType": "uint256",
-          "name": "_value",
+          "name": "amount",
           "type": "uint256"
         }
       ],
@@ -30,51 +99,44 @@
       "anonymous": false,
       "inputs": [
         {
-          "components": [
-            {
-              "internalType": "address[]",
-              "name": "players",
-              "type": "address[]"
-            },
-            {
-              "internalType": "uint8",
-              "name": "winnerIndex",
-              "type": "uint8"
-            },
-            {
-              "internalType": "uint8[]",
-              "name": "scores",
-              "type": "uint8[]"
-            },
-            {
-              "internalType": "uint256[]",
-              "name": "bets",
-              "type": "uint256[]"
-            },
-            {
-              "internalType": "bool",
-              "name": "initialized",
-              "type": "bool"
-            },
-            {
-              "internalType": "enum DiceGameFactory.Status",
-              "name": "currentStatus",
-              "type": "uint8"
-            }
-          ],
-          "indexed": false,
-          "internalType": "struct DiceGameFactory.Game",
-          "name": "game",
-          "type": "tuple"
+          "indexed": true,
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
         },
         {
           "indexed": false,
-          "internalType": "string",
-          "name": "message",
-          "type": "string"
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
         }
       ],
-      "name": "GameSet",
+      "name": "ClaimableAdded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [],
+      "name": "EIP712DomainChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "creator",
+          "type": "address"
+        }
+      ],
+      "name": "GameCreated",
       "type": "event"
     },
     {
@@ -97,77 +159,278 @@
       "type": "event"
     },
     {
+      "anonymous": false,
       "inputs": [
         {
+          "indexed": true,
           "internalType": "uint256",
-          "name": "_gameId",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "player",
+          "type": "address"
+        }
+      ],
+      "name": "PlayerJoined",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "player",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "refunded",
           "type": "uint256"
         }
       ],
-      "name": "checkBet",
+      "name": "PlayerLeft",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousReferee",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newReferee",
+          "type": "address"
+        }
+      ],
+      "name": "RefereeUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "round",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "pot",
+          "type": "uint256"
+        }
+      ],
+      "name": "RoundRefunded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "round",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "address[]",
+          "name": "winners",
+          "type": "address[]"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8[]",
+          "name": "scores",
+          "type": "uint8[]"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "pot",
+          "type": "uint256"
+        }
+      ],
+      "name": "RoundSettled",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "round",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "stake",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "pot",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "startedAt",
+          "type": "uint256"
+        }
+      ],
+      "name": "RoundStarted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "Withdrawn",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_PLAYERS",
       "outputs": [
         {
-          "internalType": "uint256",
+          "internalType": "uint8",
           "name": "",
-          "type": "uint256"
+          "type": "uint8"
         }
       ],
       "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint256",
-          "name": "_gameId",
-          "type": "uint256"
-        }
-      ],
-      "name": "emergencyWithdraw",
-      "outputs": [],
-      "stateMutability": "payable",
       "type": "function"
     },
     {
       "inputs": [],
-      "name": "getAllGames",
+      "name": "MAX_ROUND_TIMEOUT",
       "outputs": [
         {
-          "components": [
-            {
-              "internalType": "address[]",
-              "name": "players",
-              "type": "address[]"
-            },
-            {
-              "internalType": "uint8",
-              "name": "winnerIndex",
-              "type": "uint8"
-            },
-            {
-              "internalType": "uint8[]",
-              "name": "scores",
-              "type": "uint8[]"
-            },
-            {
-              "internalType": "uint256[]",
-              "name": "bets",
-              "type": "uint256[]"
-            },
-            {
-              "internalType": "bool",
-              "name": "initialized",
-              "type": "bool"
-            },
-            {
-              "internalType": "enum DiceGameFactory.Status",
-              "name": "currentStatus",
-              "type": "uint8"
-            }
-          ],
-          "internalType": "struct DiceGameFactory.Game[]",
+          "internalType": "uint256",
           "name": "",
-          "type": "tuple[]"
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_SCORE",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MIN_PLAYERS",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MIN_ROUND_TIMEOUT",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "SETTLEMENT_TYPEHASH",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "activeGame",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
         }
       ],
       "stateMutability": "view",
@@ -177,7 +440,121 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_gameId",
+          "name": "gameId",
+          "type": "uint256"
+        }
+      ],
+      "name": "cancelBet",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        }
+      ],
+      "name": "claimTimeoutRefund",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "claimable",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "createGame",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "domainSeparator",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "eip712Domain",
+      "outputs": [
+        {
+          "internalType": "bytes1",
+          "name": "fields",
+          "type": "bytes1"
+        },
+        {
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "version",
+          "type": "string"
+        },
+        {
+          "internalType": "uint256",
+          "name": "chainId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "verifyingContract",
+          "type": "address"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "salt",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "extensions",
+          "type": "uint256[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "gameId",
           "type": "uint256"
         }
       ],
@@ -186,37 +563,52 @@
         {
           "components": [
             {
+              "internalType": "uint256",
+              "name": "id",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "creator",
+              "type": "address"
+            },
+            {
+              "internalType": "enum DiceGame.Status",
+              "name": "status",
+              "type": "uint8"
+            },
+            {
+              "internalType": "uint256",
+              "name": "round",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "stake",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "pot",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "roundStartedAt",
+              "type": "uint256"
+            },
+            {
               "internalType": "address[]",
               "name": "players",
               "type": "address[]"
             },
             {
-              "internalType": "uint8",
-              "name": "winnerIndex",
-              "type": "uint8"
-            },
-            {
-              "internalType": "uint8[]",
-              "name": "scores",
-              "type": "uint8[]"
-            },
-            {
               "internalType": "uint256[]",
               "name": "bets",
               "type": "uint256[]"
-            },
-            {
-              "internalType": "bool",
-              "name": "initialized",
-              "type": "bool"
-            },
-            {
-              "internalType": "enum DiceGameFactory.Status",
-              "name": "currentStatus",
-              "type": "uint8"
             }
           ],
-          "internalType": "struct DiceGameFactory.Game",
+          "internalType": "struct DiceGame.GameView",
           "name": "",
           "type": "tuple"
         }
@@ -227,66 +619,9 @@
     {
       "inputs": [
         {
-          "internalType": "address",
-          "name": "_address",
-          "type": "address"
-        }
-      ],
-      "name": "getGameId",
-      "outputs": [
-        {
           "internalType": "uint256",
-          "name": "",
+          "name": "gameId",
           "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint256",
-          "name": "_gameId",
-          "type": "uint256"
-        }
-      ],
-      "name": "getStatus",
-      "outputs": [
-        {
-          "internalType": "enum DiceGameFactory.Status",
-          "name": "",
-          "type": "uint8"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint256",
-          "name": "_gameId",
-          "type": "uint256"
-        }
-      ],
-      "name": "getTotalBet",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "address",
-          "name": "_address",
-          "type": "address"
         }
       ],
       "name": "joinGame",
@@ -295,10 +630,47 @@
       "type": "function"
     },
     {
-      "inputs": [],
-      "name": "newGame",
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "player",
+          "type": "address"
+        }
+      ],
+      "name": "kickPlayer",
       "outputs": [],
       "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        }
+      ],
+      "name": "leaveGame",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "nextGameId",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
       "type": "function"
     },
     {
@@ -315,17 +687,29 @@
       "type": "function"
     },
     {
-      "inputs": [],
-      "name": "payWinner",
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        }
+      ],
+      "name": "placeBet",
       "outputs": [],
       "stateMutability": "payable",
       "type": "function"
     },
     {
       "inputs": [],
-      "name": "placeBet",
-      "outputs": [],
-      "stateMutability": "payable",
+      "name": "referee",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
       "type": "function"
     },
     {
@@ -337,7 +721,26 @@
     },
     {
       "inputs": [],
-      "name": "setGame",
+      "name": "roundTimeout",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_newReferee",
+          "type": "address"
+        }
+      ],
+      "name": "setReferee",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -345,12 +748,32 @@
     {
       "inputs": [
         {
-          "internalType": "uint8",
-          "name": "_score",
-          "type": "uint8"
+          "internalType": "uint256",
+          "name": "gameId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "round",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint8[]",
+          "name": "scores",
+          "type": "uint8[]"
+        },
+        {
+          "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
         }
       ],
-      "name": "setScore",
+      "name": "settleRound",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -369,289 +792,12 @@
       "type": "function"
     },
     {
-      "stateMutability": "payable",
-      "type": "receive"
+      "inputs": [],
+      "name": "withdraw",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
     }
   ],
-  "transactionHash": "0xeb817991e2f3c86d5da98b4f2d1747721cfb97719364d3be995598bcb8cc9cc6",
-  "receipt": {
-    "to": null,
-    "from": "0x6adC7B7FaC9F79cb9DfE99bfbf36fb09E4936095",
-    "contractAddress": "0x595D7741b119DaDA7576f00B47B19E9B09e3ffFe",
-    "transactionIndex": 79,
-    "gasUsed": "2114021",
-    "logsBloom": "0x00000000000000000000000000000000000000000000000000800000000010000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000020000000000000000000800000000000000000000000800001000400000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000800000000000000000000000000000",
-    "blockHash": "0x5eab1de3004bdeee9bc85ae8efde7b1b9736b6be85c24a541364d6d4323d72da",
-    "transactionHash": "0xeb817991e2f3c86d5da98b4f2d1747721cfb97719364d3be995598bcb8cc9cc6",
-    "logs": [
-      {
-        "transactionIndex": 79,
-        "blockNumber": 11919706,
-        "transactionHash": "0xeb817991e2f3c86d5da98b4f2d1747721cfb97719364d3be995598bcb8cc9cc6",
-        "address": "0x595D7741b119DaDA7576f00B47B19E9B09e3ffFe",
-        "topics": [
-          "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
-          "0x0000000000000000000000000000000000000000000000000000000000000000",
-          "0x0000000000000000000000006adc7b7fac9f79cb9dfe99bfbf36fb09e4936095"
-        ],
-        "data": "0x",
-        "logIndex": 27,
-        "blockHash": "0x5eab1de3004bdeee9bc85ae8efde7b1b9736b6be85c24a541364d6d4323d72da"
-      }
-    ],
-    "blockNumber": 11919706,
-    "cumulativeGasUsed": "7215620",
-    "status": 1,
-    "byzantium": true
-  },
-  "args": [],
-  "solcInputHash": "ebfa68f1b624e9bd7c48b1db993d25c6",
-  "metadata": "{\"compiler\":{\"version\":\"0.8.4+commit.c7e474f2\"},\"language\":\"Solidity\",\"output\":{\"abi\":[{\"anonymous\":false,\"inputs\":[{\"indexed\":false,\"internalType\":\"address\",\"name\":\"_from\",\"type\":\"address\"},{\"indexed\":false,\"internalType\":\"uint256\",\"name\":\"_gameId\",\"type\":\"uint256\"},{\"indexed\":false,\"internalType\":\"uint256\",\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"BetPlaced\",\"type\":\"event\"},{\"anonymous\":false,\"inputs\":[{\"components\":[{\"internalType\":\"address[]\",\"name\":\"players\",\"type\":\"address[]\"},{\"internalType\":\"uint8\",\"name\":\"winnerIndex\",\"type\":\"uint8\"},{\"internalType\":\"uint8[]\",\"name\":\"scores\",\"type\":\"uint8[]\"},{\"internalType\":\"uint256[]\",\"name\":\"bets\",\"type\":\"uint256[]\"},{\"internalType\":\"bool\",\"name\":\"initialized\",\"type\":\"bool\"},{\"internalType\":\"enum DiceGameFactory.Status\",\"name\":\"currentStatus\",\"type\":\"uint8\"}],\"indexed\":false,\"internalType\":\"struct DiceGameFactory.Game\",\"name\":\"game\",\"type\":\"tuple\"},{\"indexed\":false,\"internalType\":\"string\",\"name\":\"message\",\"type\":\"string\"}],\"name\":\"GameSet\",\"type\":\"event\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":true,\"internalType\":\"address\",\"name\":\"previousOwner\",\"type\":\"address\"},{\"indexed\":true,\"internalType\":\"address\",\"name\":\"newOwner\",\"type\":\"address\"}],\"name\":\"OwnershipTransferred\",\"type\":\"event\"},{\"inputs\":[{\"internalType\":\"uint256\",\"name\":\"_gameId\",\"type\":\"uint256\"}],\"name\":\"checkBet\",\"outputs\":[{\"internalType\":\"uint256\",\"name\":\"\",\"type\":\"uint256\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"uint256\",\"name\":\"_gameId\",\"type\":\"uint256\"}],\"name\":\"emergencyWithdraw\",\"outputs\":[],\"stateMutability\":\"payable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"getAllGames\",\"outputs\":[{\"components\":[{\"internalType\":\"address[]\",\"name\":\"players\",\"type\":\"address[]\"},{\"internalType\":\"uint8\",\"name\":\"winnerIndex\",\"type\":\"uint8\"},{\"internalType\":\"uint8[]\",\"name\":\"scores\",\"type\":\"uint8[]\"},{\"internalType\":\"uint256[]\",\"name\":\"bets\",\"type\":\"uint256[]\"},{\"internalType\":\"bool\",\"name\":\"initialized\",\"type\":\"bool\"},{\"internalType\":\"enum DiceGameFactory.Status\",\"name\":\"currentStatus\",\"type\":\"uint8\"}],\"internalType\":\"struct DiceGameFactory.Game[]\",\"name\":\"\",\"type\":\"tuple[]\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"uint256\",\"name\":\"_gameId\",\"type\":\"uint256\"}],\"name\":\"getGame\",\"outputs\":[{\"components\":[{\"internalType\":\"address[]\",\"name\":\"players\",\"type\":\"address[]\"},{\"internalType\":\"uint8\",\"name\":\"winnerIndex\",\"type\":\"uint8\"},{\"internalType\":\"uint8[]\",\"name\":\"scores\",\"type\":\"uint8[]\"},{\"internalType\":\"uint256[]\",\"name\":\"bets\",\"type\":\"uint256[]\"},{\"internalType\":\"bool\",\"name\":\"initialized\",\"type\":\"bool\"},{\"internalType\":\"enum DiceGameFactory.Status\",\"name\":\"currentStatus\",\"type\":\"uint8\"}],\"internalType\":\"struct DiceGameFactory.Game\",\"name\":\"\",\"type\":\"tuple\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"address\",\"name\":\"_address\",\"type\":\"address\"}],\"name\":\"getGameId\",\"outputs\":[{\"internalType\":\"uint256\",\"name\":\"\",\"type\":\"uint256\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"uint256\",\"name\":\"_gameId\",\"type\":\"uint256\"}],\"name\":\"getStatus\",\"outputs\":[{\"internalType\":\"enum DiceGameFactory.Status\",\"name\":\"\",\"type\":\"uint8\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"uint256\",\"name\":\"_gameId\",\"type\":\"uint256\"}],\"name\":\"getTotalBet\",\"outputs\":[{\"internalType\":\"uint256\",\"name\":\"\",\"type\":\"uint256\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"address\",\"name\":\"_address\",\"type\":\"address\"}],\"name\":\"joinGame\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"newGame\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"owner\",\"outputs\":[{\"internalType\":\"address\",\"name\":\"\",\"type\":\"address\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"payWinner\",\"outputs\":[],\"stateMutability\":\"payable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"placeBet\",\"outputs\":[],\"stateMutability\":\"payable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"renounceOwnership\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"setGame\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"uint8\",\"name\":\"_score\",\"type\":\"uint8\"}],\"name\":\"setScore\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"address\",\"name\":\"newOwner\",\"type\":\"address\"}],\"name\":\"transferOwnership\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"stateMutability\":\"payable\",\"type\":\"receive\"}],\"devdoc\":{\"kind\":\"dev\",\"methods\":{\"emergencyWithdraw(uint256)\":{\"params\":{\"_gameId\":\"The index of the game in the games array for lookup\"}},\"getAllGames()\":{\"returns\":{\"_0\":\"All games in storage\"}},\"getGame(uint256)\":{\"params\":{\"_gameId\":\"The ID number/Index number of the game\"},\"returns\":{\"_0\":\"The details of the game\"}},\"getGameId(address)\":{\"returns\":{\"_0\":\"The index of the game in the games array\"}},\"getStatus(uint256)\":{\"params\":{\"_gameId\":\"The index of the game in the games array for lookup\"}},\"joinGame(address)\":{\"params\":{\"_address\":\"is the public key of the game creator\"}},\"newGame()\":{\"details\":\"Must be initialized resulting in two transactions for new games\"},\"owner()\":{\"details\":\"Returns the address of the current owner.\"},\"renounceOwnership()\":{\"details\":\"Leaves the contract without owner. It will not be possible to call `onlyOwner` functions anymore. Can only be called by the current owner. NOTE: Renouncing ownership will leave the contract without an owner, thereby removing any functionality that is only available to the owner.\"},\"transferOwnership(address)\":{\"details\":\"Transfers ownership of the contract to a new account (`newOwner`). Can only be called by the current owner.\"}},\"version\":1},\"userdoc\":{\"kind\":\"user\",\"methods\":{\"emergencyWithdraw(uint256)\":{\"notice\":\"Returns all bets to respective users\"},\"getAllGames()\":{\"notice\":\"Retrieve all games ever created\"},\"getGame(uint256)\":{\"notice\":\"Retrieve a single game object\"},\"getGameId(address)\":{\"notice\":\"Uses address of the creator of the game to retrieve the game index\"},\"getStatus(uint256)\":{\"notice\":\"Returns the progress of the game\"},\"joinGame(address)\":{\"notice\":\"Join a game already in progress\"},\"newGame()\":{\"notice\":\"Adds a new empty game to storage\"},\"setGame()\":{\"notice\":\"Set the name and initial parameters of new games\"}},\"version\":1}},\"settings\":{\"compilationTarget\":{\"contracts/DiceGame.sol\":\"DiceGame\"},\"evmVersion\":\"istanbul\",\"libraries\":{},\"metadata\":{\"bytecodeHash\":\"ipfs\",\"useLiteralContent\":true},\"optimizer\":{\"enabled\":true,\"runs\":200},\"remappings\":[]},\"sources\":{\"@openzeppelin/contracts/access/Ownable.sol\":{\"content\":\"// SPDX-License-Identifier: MIT\\n\\npragma solidity ^0.8.0;\\n\\nimport \\\"../utils/Context.sol\\\";\\n\\n/**\\n * @dev Contract module which provides a basic access control mechanism, where\\n * there is an account (an owner) that can be granted exclusive access to\\n * specific functions.\\n *\\n * By default, the owner account will be the one that deploys the contract. This\\n * can later be changed with {transferOwnership}.\\n *\\n * This module is used through inheritance. It will make available the modifier\\n * `onlyOwner`, which can be applied to your functions to restrict their use to\\n * the owner.\\n */\\nabstract contract Ownable is Context {\\n    address private _owner;\\n\\n    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);\\n\\n    /**\\n     * @dev Initializes the contract setting the deployer as the initial owner.\\n     */\\n    constructor() {\\n        _setOwner(_msgSender());\\n    }\\n\\n    /**\\n     * @dev Returns the address of the current owner.\\n     */\\n    function owner() public view virtual returns (address) {\\n        return _owner;\\n    }\\n\\n    /**\\n     * @dev Throws if called by any account other than the owner.\\n     */\\n    modifier onlyOwner() {\\n        require(owner() == _msgSender(), \\\"Ownable: caller is not the owner\\\");\\n        _;\\n    }\\n\\n    /**\\n     * @dev Leaves the contract without owner. It will not be possible to call\\n     * `onlyOwner` functions anymore. Can only be called by the current owner.\\n     *\\n     * NOTE: Renouncing ownership will leave the contract without an owner,\\n     * thereby removing any functionality that is only available to the owner.\\n     */\\n    function renounceOwnership() public virtual onlyOwner {\\n        _setOwner(address(0));\\n    }\\n\\n    /**\\n     * @dev Transfers ownership of the contract to a new account (`newOwner`).\\n     * Can only be called by the current owner.\\n     */\\n    function transferOwnership(address newOwner) public virtual onlyOwner {\\n        require(newOwner != address(0), \\\"Ownable: new owner is the zero address\\\");\\n        _setOwner(newOwner);\\n    }\\n\\n    function _setOwner(address newOwner) private {\\n        address oldOwner = _owner;\\n        _owner = newOwner;\\n        emit OwnershipTransferred(oldOwner, newOwner);\\n    }\\n}\\n\",\"keccak256\":\"0x6bb804a310218875e89d12c053e94a13a4607cdf7cc2052f3e52bd32a0dc50a1\",\"license\":\"MIT\"},\"@openzeppelin/contracts/utils/Context.sol\":{\"content\":\"// SPDX-License-Identifier: MIT\\n\\npragma solidity ^0.8.0;\\n\\n/**\\n * @dev Provides information about the current execution context, including the\\n * sender of the transaction and its data. While these are generally available\\n * via msg.sender and msg.data, they should not be accessed in such a direct\\n * manner, since when dealing with meta-transactions the account sending and\\n * paying for execution may not be the actual sender (as far as an application\\n * is concerned).\\n *\\n * This contract is only required for intermediate, library-like contracts.\\n */\\nabstract contract Context {\\n    function _msgSender() internal view virtual returns (address) {\\n        return msg.sender;\\n    }\\n\\n    function _msgData() internal view virtual returns (bytes calldata) {\\n        return msg.data;\\n    }\\n}\\n\",\"keccak256\":\"0x90565a39ae45c80f0468dc96c7b20d0afc3055f344c8203a0c9258239f350b9f\",\"license\":\"MIT\"},\"contracts/DiceGame.sol\":{\"content\":\"// SPDX-License-Identifier: MIT\\npragma solidity >=0.8.0 <0.9.0;\\nimport \\\"./DiceGameFactory.sol\\\"; \\ncontract DiceGame is DiceGameFactory{ \\n\\n  event BetPlaced(address _from, uint _gameId, uint _value);\\n\\n\\n  function placeBet() public payable {\\n    require(msg.value > 0, \\\"must be greater than 0\\\");\\n    uint gameId = userToGameId[msg.sender];\\n    require(getStatus(gameId) == Status.BetsPending, \\\"Bets are not being placed right now\\\");\\n    uint userIndex = userToIndex[msg.sender];\\n    Game storage game = games[gameId];\\n    game.bets[userIndex] += msg.value;\\n    bool allBetsPlaced = true;\\n    emit BetPlaced(msg.sender, gameId, msg.value);\\n    for (uint i; i < game.bets.length; i++) {\\n      if (game.bets[i] <= 0) {\\n        allBetsPlaced = false;\\n        return;\\n      }\\n    }\\n    if (allBetsPlaced) {\\n      game.currentStatus = Status.ScoresPending;\\n    }\\n  }\\n\\n  function setScore(uint8 _score) public {\\n    require(getStatus(userToGameId[msg.sender]) == Status.ScoresPending, \\\"This action cannot be performed right now\\\");\\n    Game storage game = games[userToGameId[msg.sender]];\\n    game.scores[userToIndex[msg.sender]] = _score;\\n    bool allScoresSet = true;\\n    for (uint8 i; i < game.scores.length; i++) {\\n      if (game.scores[i] < game.scores[game.winnerIndex]) {\\n        game.winnerIndex = uint8(i);\\n      }\\n      if (game.scores[i] >= 50) {\\n        allScoresSet = false;\\n        return;\\n      } \\n    }\\n    if (allScoresSet) {\\n      game.currentStatus = Status.Payment;\\n    }\\n  }\\n\\n  function getTotalBet(uint _gameId) public view returns(uint){\\n    uint totalBet;\\n    for (uint i; i < games[_gameId].players.length; i++) {\\n      if (i <= games[_gameId].bets.length - 1) {\\n        totalBet += games[_gameId].bets[i];\\n      }\\n    }\\n    return totalBet;\\n  }\\n\\n  function checkBet(uint _gameId) public view returns(uint) {\\n    return getTotalBet(_gameId);\\n  }\\n\\n  function resetScores(Game storage _game) internal {\\n      for ( uint i; i < _game.scores.length; i++) {\\n          _game.scores[i] = uint8(100);\\n      }\\n  }\\n\\n  function resetBets(Game storage _game) internal {\\n      for (uint i; i < _game.players.length; i++) {\\n        if (i <= _game.bets.length - 1) {\\n        _game.bets[i] = 0;\\n      }\\n    }\\n  }\\n\\n  function resetGame(Game storage _game) internal {\\n    resetScores(_game);\\n    resetBets(_game);\\n    _game.winnerIndex = 0;\\n    _game.currentStatus = Status.BetsPending;\\n  }\\n\\n  function payWinner() public payable {\\n    require(getStatus(userToGameId[msg.sender]) == Status.Payment, \\\"Game has not ended\\\");\\n    Game storage game = games[userToGameId[msg.sender]];\\n    uint totalBet = getTotalBet(userToGameId[msg.sender]);\\n    resetGame(game);\\n    (bool sent, bytes memory data) = game.players[game.winnerIndex].call{value: totalBet}(\\\"\\\");\\n    require(sent, \\\"Failed to send Ether to winner\\\");\\n    emit GameSet(game, \\\"game over\\\");\\n  }\\n  }\\n\",\"keccak256\":\"0xa59b06ff3e550ffcb85d21aa154385e7bb0511e5a25b383c37459e08fbac71f0\",\"license\":\"MIT\"},\"contracts/DiceGameFactory.sol\":{\"content\":\"// SPDX-License-Identifier: MIT\\npragma solidity >=0.8.0 <0.9.0;\\n\\nimport \\\"hardhat/console.sol\\\";\\nimport \\\"@openzeppelin/contracts/access/Ownable.sol\\\"; \\n\\n\\n/// @title A betting contract where lowest score wins\\n/// @author Hone1er\\n/// @notice This is only for use on testnets\\n/// @dev This contract is not secure. Use at your own risk\\n/// @custom:experimental This is an experimental contract.\\ncontract DiceGameFactory is Ownable{ \\n\\n  event GameSet(Game game, string message);\\n\\n  uint256 internal gameCounter = 0;\\n\\n\\n  enum Status { BetsPending, ScoresPending, Payment}\\n\\n\\n  struct Game {\\n    address[] players;\\n    uint8 winnerIndex;\\n    uint8[] scores;\\n    uint256[] bets;\\n    bool initialized;\\n    Status currentStatus;\\n  }\\n\\n  mapping (address => uint256) internal userToGameId;\\n  mapping (address => uint8) internal userToIndex;\\n  modifier notInGame(address _address) {\\n    // compare gameId for creator of game and user requesting to join\\n    require(userToGameId[_address] != userToGameId[msg.sender], \\\"Player already in this game\\\");\\n    _;\\n  }\\n\\n  Game[] internal games;\\n\\n\\n  constructor() {}\\n    \\n  receive() external payable { }\\n\\n  /// @notice Retrieve all games ever created\\n  /// @return All games in storage\\n  function getAllGames() public view returns(Game[] memory) {\\n    return games;\\n  }\\n\\n  /// @notice Retrieve a single game object\\n  /// @param _gameId The ID number/Index number of the game\\n  /// @return The details of the game\\n  function getGame(uint256 _gameId) public view returns(Game memory) {\\n    return games[_gameId];\\n  }\\n\\n  /// @notice Uses address of the creator of the game to retrieve the game index\\n  /// @return The index of the game in the games array\\n  function getGameId(address _address) public view returns(uint256) {\\n    return userToGameId[_address];\\n  }\\n\\n\\n  \\n  /// @notice Adds a new empty game to storage\\n  /// @dev Must be initialized resulting in two transactions for new games\\n  function newGame() public {\\n    address[] memory players;\\n    uint8[] memory scores;\\n    uint256[] memory bets;\\n    \\n    Game memory game = Game(players, 0, scores, bets, false, Status.BetsPending);\\n    games.push(game);\\n    userToGameId[msg.sender] = gameCounter;\\n    userToIndex[msg.sender] = uint8(0);\\n    gameCounter++;\\n  }\\n\\n  /// @notice Initializes a new game after creation\\n  /// @param _gameId The index of the game to be initialized\\n  /// @dev This function is accessed by the setGame function\\n  function initialize(uint256 _gameId) private {\\n      Game storage game = games[_gameId];\\n\\n    if (!game.initialized) {\\n      game.initialized = true;\\n      game.players = [msg.sender];\\n      game.scores = [100];\\n      game.bets = [0];\\n    }\\n}\\n  \\n  /// @notice Set the name and initial parameters of new games\\n  function setGame() public {\\n    uint256 gameId = userToGameId[msg.sender];\\n    initialize(gameId);\\n    emit GameSet(games[gameId], \\\"new game\\\");\\n  }\\n\\n  /// @notice Join a game already in progress\\n  /// @param _address is the public key of the game creator\\n  function joinGame(address _address) public notInGame(_address){\\n    Game storage game = games[userToGameId[_address]];\\n    require(game.currentStatus == Status.BetsPending, \\\"Cannot join until next round begins\\\");\\n    userToGameId[msg.sender] = userToGameId[_address];\\n    game.players.push(msg.sender);\\n    userToIndex[msg.sender] = uint8(game.scores.length);\\n    game.scores.push(uint8(100));\\n    game.bets.push(uint(0));\\n    emit GameSet(game, \\\"joinGame\\\");\\n  }\\n\\n  /// @notice Returns the progress of the game\\n  /// @param _gameId The index of the game in the games array for lookup\\n  function getStatus(uint256 _gameId) public view returns (Status) {\\n    return games[_gameId].currentStatus;\\n} \\n\\n  /// @notice Returns all bets to respective users\\n  /// @param _gameId The index of the game in the games array for lookup\\n  function emergencyWithdraw(uint256 _gameId) public payable onlyOwner {\\n    Game storage game = games[_gameId];\\n    for (uint i = 0; i < game.players.length; i++) {\\n    uint bet = game.bets[i];\\n    game.bets[i] -= game.bets[i];\\n    game.scores[i] = 100;\\n    (bool sent, bytes memory data) = game.players[i].call{value: bet}(\\\"\\\");\\n    require(sent, \\\"Failed to send Ether\\\");\\n    }\\n  }\\n}\\n\",\"keccak256\":\"0x022467c2472cb267b705e7ecc8a95125559bed10dc5cd2ae352888c0f883955b\",\"license\":\"MIT\"},\"hardhat/console.sol\":{\"content\":\"// SPDX-License-Identifier: MIT\\npragma solidity >= 0.4.22 <0.9.0;\\n\\nlibrary console {\\n\\taddress constant CONSOLE_ADDRESS = address(0x000000000000000000636F6e736F6c652e6c6f67);\\n\\n\\tfunction _sendLogPayload(bytes memory payload) private view {\\n\\t\\tuint256 payloadLength = payload.length;\\n\\t\\taddress consoleAddress = CONSOLE_ADDRESS;\\n\\t\\tassembly {\\n\\t\\t\\tlet payloadStart := add(payload, 32)\\n\\t\\t\\tlet r := staticcall(gas(), consoleAddress, payloadStart, payloadLength, 0, 0)\\n\\t\\t}\\n\\t}\\n\\n\\tfunction log() internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log()\\\"));\\n\\t}\\n\\n\\tfunction logInt(int p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(int)\\\", p0));\\n\\t}\\n\\n\\tfunction logUint(uint p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint)\\\", p0));\\n\\t}\\n\\n\\tfunction logString(string memory p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string)\\\", p0));\\n\\t}\\n\\n\\tfunction logBool(bool p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool)\\\", p0));\\n\\t}\\n\\n\\tfunction logAddress(address p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes(bytes memory p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes1(bytes1 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes1)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes2(bytes2 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes2)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes3(bytes3 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes3)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes4(bytes4 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes4)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes5(bytes5 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes5)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes6(bytes6 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes6)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes7(bytes7 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes7)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes8(bytes8 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes8)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes9(bytes9 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes9)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes10(bytes10 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes10)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes11(bytes11 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes11)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes12(bytes12 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes12)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes13(bytes13 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes13)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes14(bytes14 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes14)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes15(bytes15 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes15)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes16(bytes16 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes16)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes17(bytes17 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes17)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes18(bytes18 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes18)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes19(bytes19 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes19)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes20(bytes20 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes20)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes21(bytes21 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes21)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes22(bytes22 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes22)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes23(bytes23 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes23)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes24(bytes24 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes24)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes25(bytes25 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes25)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes26(bytes26 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes26)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes27(bytes27 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes27)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes28(bytes28 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes28)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes29(bytes29 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes29)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes30(bytes30 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes30)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes31(bytes31 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes31)\\\", p0));\\n\\t}\\n\\n\\tfunction logBytes32(bytes32 p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bytes32)\\\", p0));\\n\\t}\\n\\n\\tfunction log(uint p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint)\\\", p0));\\n\\t}\\n\\n\\tfunction log(string memory p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string)\\\", p0));\\n\\t}\\n\\n\\tfunction log(bool p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool)\\\", p0));\\n\\t}\\n\\n\\tfunction log(address p0) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address)\\\", p0));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(address p0, address p1) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address)\\\", p0, p1));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, uint p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,uint)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, string memory p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,string)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, bool p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,bool)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, address p2) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,address)\\\", p0, p1, p2));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, uint p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,uint,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, string memory p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,string,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, bool p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,bool,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(uint p0, address p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(uint,address,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, uint p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,uint,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, string memory p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,string,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, bool p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,bool,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(string memory p0, address p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(string,address,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, uint p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,uint,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, string memory p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,string,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, bool p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,bool,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(bool p0, address p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(bool,address,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, uint p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,uint,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, string memory p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,string,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, bool p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,bool,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, uint p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,uint,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, uint p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,uint,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, uint p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,uint,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, uint p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,uint,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, string memory p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,string,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, string memory p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,string,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, string memory p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,string,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, string memory p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,string,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, bool p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,bool,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, bool p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,bool,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, bool p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,bool,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, bool p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,bool,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, address p2, uint p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,address,uint)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, address p2, string memory p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,address,string)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, address p2, bool p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,address,bool)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n\\tfunction log(address p0, address p1, address p2, address p3) internal view {\\n\\t\\t_sendLogPayload(abi.encodeWithSignature(\\\"log(address,address,address,address)\\\", p0, p1, p2, p3));\\n\\t}\\n\\n}\\n\",\"keccak256\":\"0x72b6a1d297cd3b033d7c2e4a7e7864934bb767db6453623f1c3082c6534547f4\",\"license\":\"MIT\"}},\"version\":1}",
-  "bytecode": "0x6080604052600060015534801561001557600080fd5b5061001f33610024565b610074565b600080546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b6124cb806100836000396000f3fe6080604052600436106100f75760003560e01c80638da5cb5b1161008a578063db1c45f911610059578063db1c45f91461028e578063f2fde38b146102b0578063f4cb5bde146102d0578063f90f4560146102f057600080fd5b80638da5cb5b146101fb578063a2f77bcc14610223578063abfd6da514610250578063be71248a1461028657600080fd5b8063715018a6116100c6578063715018a6146101835780637918b0f3146101985780637d03f5f3146101b857806387f7777d146101cd57600080fd5b80632389a290146101035780635312ea8e146101255780635564a08e146101385780635c622a0e1461014d57600080fd5b366100fe57005b600080fd5b34801561010f57600080fd5b5061012361011e3660046119f0565b6102f8565b005b610123610133366004611a1e565b610524565b34801561014457600080fd5b50610123610762565b34801561015957600080fd5b5061016d610168366004611a1e565b6107e3565b60405161017a9190612307565b60405180910390f35b34801561018f57600080fd5b50610123610828565b3480156101a457600080fd5b506101236101b3366004611a36565b61085e565b3480156101c457600080fd5b50610123610aea565b3480156101d957600080fd5b506101ed6101e8366004611a1e565b610c7d565b60405190815260200161017a565b34801561020757600080fd5b506000546040516001600160a01b03909116815260200161017a565b34801561022f57600080fd5b5061024361023e366004611a1e565b610c8e565b60405161017a919061234a565b34801561025c57600080fd5b506101ed61026b3660046119f0565b6001600160a01b031660009081526002602052604090205490565b610123610e9b565b34801561029a57600080fd5b506102a3611093565b60405161017a91906122a6565b3480156102bc57600080fd5b506101236102cb3660046119f0565b61128b565b3480156102dc57600080fd5b506101ed6102eb366004611a1e565b611326565b610123611430565b33600090815260026020526040808220546001600160a01b03841683529120548291141561036d5760405162461bcd60e51b815260206004820152601b60248201527f506c6179657220616c726561647920696e20746869732067616d65000000000060448201526064015b60405180910390fd5b6001600160a01b0382166000908152600260205260408120546004805490919081106103a957634e487b7160e01b600052603260045260246000fd5b60009182526020822060059091020191506004820154610100900460ff1660028111156103e657634e487b7160e01b600052602160045260246000fd5b1461043f5760405162461bcd60e51b815260206004820152602360248201527f43616e6e6f74206a6f696e20756e74696c206e65787420726f756e6420626567604482015262696e7360e81b6064820152608401610364565b6001600160a01b038316600090815260026020818152604080842054338086528286209190915585546001818101885587875284872090910180546001600160a01b0319168317905593860180549186526003808552838720805460ff94851660ff1990911617905581548087018355918752848720858304018054601f9093166101000a60648102940219909216929092179055850180549384018155845290832090910191909155517f05910ae47ba9e321711f5148424b841604d37e312309d7d7d89d1996f01fbd699061051790839061239b565b60405180910390a1505050565b6000546001600160a01b0316331461054e5760405162461bcd60e51b815260040161036490612315565b60006004828154811061057157634e487b7160e01b600052603260045260246000fd5b9060005260206000209060050201905060005b815481101561075d5760008260030182815481106105b257634e487b7160e01b600052603260045260246000fd5b906000526020600020015490508260030182815481106105e257634e487b7160e01b600052603260045260246000fd5b906000526020600020015483600301838154811061061057634e487b7160e01b600052603260045260246000fd5b906000526020600020016000828254610629919061242d565b92505081905550606483600201838154811061065557634e487b7160e01b600052603260045260246000fd5b90600052602060002090602091828204019190066101000a81548160ff021916908360ff1602179055506000808460000184815481106106a557634e487b7160e01b600052603260045260246000fd5b60009182526020822001546040516001600160a01b039091169185919081818185875af1925050503d80600081146106f9576040519150601f19603f3d011682016040523d82523d6000602084013e6106fe565b606091505b5091509150816107475760405162461bcd60e51b81526020600482015260146024820152732330b4b632b2103a379039b2b7321022ba3432b960611b6044820152606401610364565b505050808061075590612444565b915050610584565b505050565b3360009081526002602052604090205461077b81611654565b7f05910ae47ba9e321711f5148424b841604d37e312309d7d7d89d1996f01fbd69600482815481106107bd57634e487b7160e01b600052603260045260246000fd5b90600052602060002090600502016040516107d891906123d8565b60405180910390a150565b60006004828154811061080657634e487b7160e01b600052603260045260246000fd5b6000918252602090912060059091020160040154610100900460ff1692915050565b6000546001600160a01b031633146108525760405162461bcd60e51b815260040161036490612315565b61085c6000611706565b565b600133600090815260026020526040902054610879906107e3565b600281111561089857634e487b7160e01b600052602160045260246000fd5b146108f75760405162461bcd60e51b815260206004820152602960248201527f5468697320616374696f6e2063616e6e6f7420626520706572666f726d6564206044820152687269676874206e6f7760b81b6064820152608401610364565b3360009081526002602052604081205460048054909190811061092a57634e487b7160e01b600052603260045260246000fd5b6000918252602080832033845260039091526040909220546002600590920290920190810180549193508492909160ff90911690811061097a57634e487b7160e01b600052603260045260246000fd5b90600052602060002090602091828204019190066101000a81548160ff021916908360ff16021790555060006001905060005b600283015460ff82161015610acf576001830154600284018054909160ff169081106109e957634e487b7160e01b600052603260045260246000fd5b90600052602060002090602091828204019190069054906101000a900460ff1660ff16836002018260ff1681548110610a3257634e487b7160e01b600052603260045260246000fd5b60009182526020918290209181049091015460ff601f9092166101000a9004161015610a6a5760018301805460ff191660ff83161790555b6032836002018260ff1681548110610a9257634e487b7160e01b600052603260045260246000fd5b60009182526020918290209181049091015460ff601f9092166101000a90041610610abd5750505050565b80610ac78161245f565b9150506109ad565b50801561075d5750600401805461ff00191661020017905550565b606080606060006040518060c00160405280858152602001600060ff16815260200184815260200183815260200160001515815260200160006002811115610b4257634e487b7160e01b600052602160045260246000fd5b90526004805460018101825560009190915281518051929350839260059092027f8a35acfbc15ff81a39ae7d344fd709f28e8600b4aa8c65c6b64bfe7fe36bd19b0191610b979183916020919091019061185a565b5060208281015160018301805460ff191660ff90921691909117905560408301518051610bca92600285019201906118bf565b5060608201518051610be6916003840191602090910190611960565b50608082015160048201805491151560ff1983168117825560a08501519261ff001990911661ffff1990911617610100836002811115610c3657634e487b7160e01b600052602160045260246000fd5b021790555050600180543360009081526002602090815260408083209390935560039052908120805460ff1916905581549250610c7283612444565b919050555050505050565b6000610c8882611326565b92915050565b610cc36040805160c081018252606080825260006020830181905292820181905280820152608081018290529060a082015290565b60048281548110610ce457634e487b7160e01b600052603260045260246000fd5b90600052602060002090600502016040518060c001604052908160008201805480602002602001604051908101604052809291908181526020018280548015610d5657602002820191906000526020600020905b81546001600160a01b03168152600190910190602001808311610d38575b5050509183525050600182015460ff166020808301919091526002830180546040805182850281018501825282815294019392830182828015610dd657602002820191906000526020600020906000905b825461010083900a900460ff16815260206001928301818104948501949093039092029101808411610da75790505b5050505050815260200160038201805480602002602001604051908101604052809291908181526020018280548015610e2e57602002820191906000526020600020905b815481526020019060010190808311610e1a575b5050509183525050600482015460ff80821615156020840152604090920191610100909104166002811115610e7357634e487b7160e01b600052602160045260246000fd5b6002811115610e9257634e487b7160e01b600052602160045260246000fd5b90525092915050565b600233600090815260026020526040902054610eb6906107e3565b6002811115610ed557634e487b7160e01b600052602160045260246000fd5b14610f175760405162461bcd60e51b815260206004820152601260248201527111d85b59481a185cc81b9bdd08195b99195960721b6044820152606401610364565b33600090815260026020526040812054600480549091908110610f4a57634e487b7160e01b600052603260045260246000fd5b60009182526020808320338452600290915260408320546005909202019250610f7290611326565b9050610f7d82611756565b600182015482546000918291859160ff16908110610fab57634e487b7160e01b600052603260045260246000fd5b60009182526020822001546040516001600160a01b039091169185919081818185875af1925050503d8060008114610fff576040519150601f19603f3d011682016040523d82523d6000602084013e611004565b606091505b5091509150816110565760405162461bcd60e51b815260206004820152601e60248201527f4661696c656420746f2073656e6420457468657220746f2077696e6e657200006044820152606401610364565b7f05910ae47ba9e321711f5148424b841604d37e312309d7d7d89d1996f01fbd6984604051611085919061235d565b60405180910390a150505050565b60606004805480602002602001604051908101604052809291908181526020016000905b8282101561128257838290600052602060002090600502016040518060c00160405290816000820180548060200260200160405190810160405280929190818152602001828054801561113357602002820191906000526020600020905b81546001600160a01b03168152600190910190602001808311611115575b5050509183525050600182015460ff1660208083019190915260028301805460408051828502810185018252828152940193928301828280156111b357602002820191906000526020600020906000905b825461010083900a900460ff168152602060019283018181049485019490930390920291018084116111845790505b505050505081526020016003820180548060200260200160405190810160405280929190818152602001828054801561120b57602002820191906000526020600020905b8154815260200190600101908083116111f7575b5050509183525050600482015460ff8082161515602084015260409092019161010090910416600281111561125057634e487b7160e01b600052602160045260246000fd5b600281111561126f57634e487b7160e01b600052602160045260246000fd5b81525050815260200190600101906110b7565b50505050905090565b6000546001600160a01b031633146112b55760405162461bcd60e51b815260040161036490612315565b6001600160a01b03811661131a5760405162461bcd60e51b815260206004820152602660248201527f4f776e61626c653a206e6577206f776e657220697320746865207a65726f206160448201526564647265737360d01b6064820152608401610364565b61132381611706565b50565b60008060005b6004848154811061134d57634e487b7160e01b600052603260045260246000fd5b60009182526020909120600590910201548110156114295760016004858154811061138857634e487b7160e01b600052603260045260246000fd5b9060005260206000209060050201600301805490506113a7919061242d565b811161141757600484815481106113ce57634e487b7160e01b600052603260045260246000fd5b906000526020600020906005020160030181815481106113fe57634e487b7160e01b600052603260045260246000fd5b9060005260206000200154826114149190612415565b91505b8061142181612444565b91505061132c565b5092915050565b600034116114795760405162461bcd60e51b815260206004820152601660248201527506d7573742062652067726561746572207468616e20360541b6044820152606401610364565b3360009081526002602052604081205490611493826107e3565b60028111156114b257634e487b7160e01b600052602160045260246000fd5b1461150b5760405162461bcd60e51b815260206004820152602360248201527f4265747320617265206e6f74206265696e6720706c61636564207269676874206044820152626e6f7760e81b6064820152608401610364565b336000908152600360205260408120546004805460ff90921692918490811061154457634e487b7160e01b600052603260045260246000fd5b906000526020600020906005020190503481600301838154811061157857634e487b7160e01b600052603260045260246000fd5b9060005260206000200160008282546115919190612415565b90915550506040805133815260208101859052348183015290516001917e1ecf1d0c4d22f324b3ecb9cdf0e5f772bc74ac104e6626f4b3845433d03105919081900360600190a160005b600383015481101561163557600083600301828154811061160c57634e487b7160e01b600052603260045260246000fd5b906000526020600020015411611623575050505050565b8061162d81612444565b9150506115db565b50801561164e5760048201805461ff0019166101001790555b50505050565b60006004828154811061167757634e487b7160e01b600052603260045260246000fd5b60009182526020909120600590910201600481015490915060ff166117025760048101805460ff1916600190811790915560408051602081019091523381526116c29183919061185a565b506040805160208101909152606481526116e290600283019060016118bf565b5060408051602081019091526000815261075d906003830190600161199b565b5050565b600080546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b61175f81611782565b611768816117f3565b60018101805460ff19169055600401805461ff0019169055565b60005b60028201548110156117025760648260020182815481106117b657634e487b7160e01b600052603260045260246000fd5b90600052602060002090602091828204019190066101000a81548160ff021916908360ff16021790555080806117eb90612444565b915050611785565b60005b81548110156117025760038201546118109060019061242d565b811161184857600082600301828154811061183b57634e487b7160e01b600052603260045260246000fd5b6000918252602090912001555b8061185281612444565b9150506117f6565b8280548282559060005260206000209081019282156118af579160200282015b828111156118af57825182546001600160a01b0319166001600160a01b0390911617825560209092019160019091019061187a565b506118bb9291506119db565b5090565b82805482825590600052602060002090601f016020900481019282156118af5791602002820160005b8382111561192657835183826101000a81548160ff021916908360ff16021790555092602001926001016020816000010492830192600103026118e8565b80156119535782816101000a81549060ff0219169055600101602081600001049283019260010302611926565b50506118bb9291506119db565b8280548282559060005260206000209081019282156118af579160200282015b828111156118af578251825591602001919060010190611980565b8280548282559060005260206000209081019282156118af579160200282015b828111156118af578251829060ff169055916020019190600101906119bb565b5b808211156118bb57600081556001016119dc565b600060208284031215611a01578081fd5b81356001600160a01b0381168114611a17578182fd5b9392505050565b600060208284031215611a2f578081fd5b5035919050565b600060208284031215611a47578081fd5b813560ff81168114611a17578182fd5b6000815180845260208085019450808401835b83811015611a8657815187529582019590820190600101611a6a565b509495945050505050565b6000815480845260208085019450838352808320835b83811015611a8657815487529582019560019182019101611aa7565b6000815180845260208085019450808401835b83811015611a8657815160ff1687529582019590820190600101611ad6565b805480835260008281526020808220940193909190825b82601f82011015611d9357815460ff80821688526020611b35818a01838560081c1660ff169052565b6040611b4a818b01848660101c1660ff169052565b6060611b5f818c01858760181c1660ff169052565b6080611b73818d018688871c1660ff169052565b60a09350611b8a848d01868860281c1660ff169052565b60c0611b9f818e01878960301c1660ff169052565b60e0611bb4818f01888a60381c1660ff169052565b60ff88861c8816166101008f0152611bd76101208f01888a60481c1660ff169052565b611bec6101408f01888a60501c1660ff169052565b611c016101608f01888a60581c1660ff169052565b60ff88851c8816166101808f0152611c246101a08f01888a60681c1660ff169052565b611c396101c08f01888a60701c1660ff169052565b611c4e6101e08f01888a60781c1660ff169052565b60ff88841c8816166102008f0152611c716102208f01888a60881c1660ff169052565b611c866102408f01888a60901c1660ff169052565b611c9b6102608f01888a60981c1660ff169052565b60ff88871c8816166102808f0152611cbe6102a08f01888a60a81c1660ff169052565b611cd36102c08f01888a60b01c1660ff169052565b611ce86102e08f01888a60b81c1660ff169052565b60ff88831c8816166103008f0152611d0b6103208f01888a60c81c1660ff169052565b611d206103408f01888a60d01c1660ff169052565b611d356103608f01888a60d81c1660ff169052565b60ff88821c8816166103808f0152505050505050611d5e6103a08901828460e81c1660ff169052565b611d736103c08901828460f01c1660ff169052565b5060f81c6103e08701526104009095019460019190910190602001611b0c565b90549082811015611dae5760ff821686526020909501946001015b82811015611dca5760ff600883901c1686526020909501946001015b82811015611de65760ff601083901c1686526020909501946001015b82811015611e025760ff601883901c1686526020909501946001015b82811015611e1f57602082901c60ff168652602095909501946001015b82811015611e3b5760ff602883901c1686526020909501946001015b82811015611e575760ff603083901c1686526020909501946001015b82811015611e735760ff603883901c1686526020909501946001015b82811015611e8f5760ff604083901c1686526020909501946001015b82811015611eab5760ff604883901c1686526020909501946001015b82811015611ec75760ff605083901c1686526020909501946001015b82811015611ee35760ff605883901c1686526020909501946001015b82811015611eff5760ff606083901c1686526020909501946001015b82811015611f1b5760ff606883901c1686526020909501946001015b82811015611f375760ff607083901c1686526020909501946001015b82811015611f535760ff607883901c1686526020909501946001015b82811015611f6f5760ff608083901c1686526020909501946001015b82811015611f8b5760ff608883901c1686526020909501946001015b82811015611fa75760ff609083901c1686526020909501946001015b82811015611fc35760ff609883901c1686526020909501946001015b82811015611fdf5760ff60a083901c1686526020909501946001015b82811015611ffb5760ff60a883901c1686526020909501946001015b828110156120175760ff60b083901c1686526020909501946001015b828110156120335760ff60b883901c1686526020909501946001015b8281101561204f5760ff60c083901c1686526020909501946001015b8281101561206b5760ff60c883901c1686526020909501946001015b828110156120875760ff60d083901c1686526020909501946001015b828110156120a35760ff60d883901c1686526020909501946001015b828110156120bf5760ff60e083901c1686526020909501946001015b828110156120db5760ff60e883901c1686526020909501946001015b828110156120f75760ff60f083901c1686526020909501946001015b8281101561210d5760f882901c86526020860195505b5093949350505050565b6003811061213557634e487b7160e01b600052602160045260246000fd5b9052565b805160c080845281519084018190526000916020919082019060e0860190845b818110156121805783516001600160a01b0316835260208301938501939250600101612159565b50508483015160ff81168785015291506040850151925085810360408701526121a98184611ac3565b92505050606083015184820360608601526121c48282611a57565b91505060808301516121da608086018215159052565b5060a08301516121ed60a0860182612117565b509392505050565b60c08083528154908301819052600082815260208120909160e0850190835b8181101561223b5783546001600160a01b0316835260019384019360209093019201612214565b5050600184015460ff1660208601819052858203604087015291506122638160028601611af5565b915050838103606085015261227b8160038501611a91565b905060048301546122936080860160ff831615159052565b6121ed60a0860160ff8360081c16612117565b6000602080830181845280855180835260408601915060408160051b8701019250838701855b828110156122fa57603f198886030184526122e8858351612139565b945092850192908501906001016122cc565b5092979650505050505050565b60208101610c888284612117565b6020808252818101527f4f776e61626c653a2063616c6c6572206973206e6f7420746865206f776e6572604082015260600190565b602081526000611a176020830184612139565b60408152600061237060408301846121f5565b8281036020840152600981526833b0b6b29037bb32b960b91b60208201526040810191505092915050565b6040815260006123ae60408301846121f5565b828103602084015260088152676a6f696e47616d6560c01b60208201526040810191505092915050565b6040815260006123eb60408301846121f5565b828103602084015260088152676e65772067616d6560c01b60208201526040810191505092915050565b600082198211156124285761242861247f565b500190565b60008282101561243f5761243f61247f565b500390565b60006000198214156124585761245861247f565b5060010190565b600060ff821660ff8114156124765761247661247f565b60010192915050565b634e487b7160e01b600052601160045260246000fdfea2646970667358221220c6ad91a378bbb2d9df7366ba350cb702fb999854991f13b8b661eaec01ebc3a564736f6c63430008040033",
-  "deployedBytecode": "0x6080604052600436106100f75760003560e01c80638da5cb5b1161008a578063db1c45f911610059578063db1c45f91461028e578063f2fde38b146102b0578063f4cb5bde146102d0578063f90f4560146102f057600080fd5b80638da5cb5b146101fb578063a2f77bcc14610223578063abfd6da514610250578063be71248a1461028657600080fd5b8063715018a6116100c6578063715018a6146101835780637918b0f3146101985780637d03f5f3146101b857806387f7777d146101cd57600080fd5b80632389a290146101035780635312ea8e146101255780635564a08e146101385780635c622a0e1461014d57600080fd5b366100fe57005b600080fd5b34801561010f57600080fd5b5061012361011e3660046119f0565b6102f8565b005b610123610133366004611a1e565b610524565b34801561014457600080fd5b50610123610762565b34801561015957600080fd5b5061016d610168366004611a1e565b6107e3565b60405161017a9190612307565b60405180910390f35b34801561018f57600080fd5b50610123610828565b3480156101a457600080fd5b506101236101b3366004611a36565b61085e565b3480156101c457600080fd5b50610123610aea565b3480156101d957600080fd5b506101ed6101e8366004611a1e565b610c7d565b60405190815260200161017a565b34801561020757600080fd5b506000546040516001600160a01b03909116815260200161017a565b34801561022f57600080fd5b5061024361023e366004611a1e565b610c8e565b60405161017a919061234a565b34801561025c57600080fd5b506101ed61026b3660046119f0565b6001600160a01b031660009081526002602052604090205490565b610123610e9b565b34801561029a57600080fd5b506102a3611093565b60405161017a91906122a6565b3480156102bc57600080fd5b506101236102cb3660046119f0565b61128b565b3480156102dc57600080fd5b506101ed6102eb366004611a1e565b611326565b610123611430565b33600090815260026020526040808220546001600160a01b03841683529120548291141561036d5760405162461bcd60e51b815260206004820152601b60248201527f506c6179657220616c726561647920696e20746869732067616d65000000000060448201526064015b60405180910390fd5b6001600160a01b0382166000908152600260205260408120546004805490919081106103a957634e487b7160e01b600052603260045260246000fd5b60009182526020822060059091020191506004820154610100900460ff1660028111156103e657634e487b7160e01b600052602160045260246000fd5b1461043f5760405162461bcd60e51b815260206004820152602360248201527f43616e6e6f74206a6f696e20756e74696c206e65787420726f756e6420626567604482015262696e7360e81b6064820152608401610364565b6001600160a01b038316600090815260026020818152604080842054338086528286209190915585546001818101885587875284872090910180546001600160a01b0319168317905593860180549186526003808552838720805460ff94851660ff1990911617905581548087018355918752848720858304018054601f9093166101000a60648102940219909216929092179055850180549384018155845290832090910191909155517f05910ae47ba9e321711f5148424b841604d37e312309d7d7d89d1996f01fbd699061051790839061239b565b60405180910390a1505050565b6000546001600160a01b0316331461054e5760405162461bcd60e51b815260040161036490612315565b60006004828154811061057157634e487b7160e01b600052603260045260246000fd5b9060005260206000209060050201905060005b815481101561075d5760008260030182815481106105b257634e487b7160e01b600052603260045260246000fd5b906000526020600020015490508260030182815481106105e257634e487b7160e01b600052603260045260246000fd5b906000526020600020015483600301838154811061061057634e487b7160e01b600052603260045260246000fd5b906000526020600020016000828254610629919061242d565b92505081905550606483600201838154811061065557634e487b7160e01b600052603260045260246000fd5b90600052602060002090602091828204019190066101000a81548160ff021916908360ff1602179055506000808460000184815481106106a557634e487b7160e01b600052603260045260246000fd5b60009182526020822001546040516001600160a01b039091169185919081818185875af1925050503d80600081146106f9576040519150601f19603f3d011682016040523d82523d6000602084013e6106fe565b606091505b5091509150816107475760405162461bcd60e51b81526020600482015260146024820152732330b4b632b2103a379039b2b7321022ba3432b960611b6044820152606401610364565b505050808061075590612444565b915050610584565b505050565b3360009081526002602052604090205461077b81611654565b7f05910ae47ba9e321711f5148424b841604d37e312309d7d7d89d1996f01fbd69600482815481106107bd57634e487b7160e01b600052603260045260246000fd5b90600052602060002090600502016040516107d891906123d8565b60405180910390a150565b60006004828154811061080657634e487b7160e01b600052603260045260246000fd5b6000918252602090912060059091020160040154610100900460ff1692915050565b6000546001600160a01b031633146108525760405162461bcd60e51b815260040161036490612315565b61085c6000611706565b565b600133600090815260026020526040902054610879906107e3565b600281111561089857634e487b7160e01b600052602160045260246000fd5b146108f75760405162461bcd60e51b815260206004820152602960248201527f5468697320616374696f6e2063616e6e6f7420626520706572666f726d6564206044820152687269676874206e6f7760b81b6064820152608401610364565b3360009081526002602052604081205460048054909190811061092a57634e487b7160e01b600052603260045260246000fd5b6000918252602080832033845260039091526040909220546002600590920290920190810180549193508492909160ff90911690811061097a57634e487b7160e01b600052603260045260246000fd5b90600052602060002090602091828204019190066101000a81548160ff021916908360ff16021790555060006001905060005b600283015460ff82161015610acf576001830154600284018054909160ff169081106109e957634e487b7160e01b600052603260045260246000fd5b90600052602060002090602091828204019190069054906101000a900460ff1660ff16836002018260ff1681548110610a3257634e487b7160e01b600052603260045260246000fd5b60009182526020918290209181049091015460ff601f9092166101000a9004161015610a6a5760018301805460ff191660ff83161790555b6032836002018260ff1681548110610a9257634e487b7160e01b600052603260045260246000fd5b60009182526020918290209181049091015460ff601f9092166101000a90041610610abd5750505050565b80610ac78161245f565b9150506109ad565b50801561075d5750600401805461ff00191661020017905550565b606080606060006040518060c00160405280858152602001600060ff16815260200184815260200183815260200160001515815260200160006002811115610b4257634e487b7160e01b600052602160045260246000fd5b90526004805460018101825560009190915281518051929350839260059092027f8a35acfbc15ff81a39ae7d344fd709f28e8600b4aa8c65c6b64bfe7fe36bd19b0191610b979183916020919091019061185a565b5060208281015160018301805460ff191660ff90921691909117905560408301518051610bca92600285019201906118bf565b5060608201518051610be6916003840191602090910190611960565b50608082015160048201805491151560ff1983168117825560a08501519261ff001990911661ffff1990911617610100836002811115610c3657634e487b7160e01b600052602160045260246000fd5b021790555050600180543360009081526002602090815260408083209390935560039052908120805460ff1916905581549250610c7283612444565b919050555050505050565b6000610c8882611326565b92915050565b610cc36040805160c081018252606080825260006020830181905292820181905280820152608081018290529060a082015290565b60048281548110610ce457634e487b7160e01b600052603260045260246000fd5b90600052602060002090600502016040518060c001604052908160008201805480602002602001604051908101604052809291908181526020018280548015610d5657602002820191906000526020600020905b81546001600160a01b03168152600190910190602001808311610d38575b5050509183525050600182015460ff166020808301919091526002830180546040805182850281018501825282815294019392830182828015610dd657602002820191906000526020600020906000905b825461010083900a900460ff16815260206001928301818104948501949093039092029101808411610da75790505b5050505050815260200160038201805480602002602001604051908101604052809291908181526020018280548015610e2e57602002820191906000526020600020905b815481526020019060010190808311610e1a575b5050509183525050600482015460ff80821615156020840152604090920191610100909104166002811115610e7357634e487b7160e01b600052602160045260246000fd5b6002811115610e9257634e487b7160e01b600052602160045260246000fd5b90525092915050565b600233600090815260026020526040902054610eb6906107e3565b6002811115610ed557634e487b7160e01b600052602160045260246000fd5b14610f175760405162461bcd60e51b815260206004820152601260248201527111d85b59481a185cc81b9bdd08195b99195960721b6044820152606401610364565b33600090815260026020526040812054600480549091908110610f4a57634e487b7160e01b600052603260045260246000fd5b60009182526020808320338452600290915260408320546005909202019250610f7290611326565b9050610f7d82611756565b600182015482546000918291859160ff16908110610fab57634e487b7160e01b600052603260045260246000fd5b60009182526020822001546040516001600160a01b039091169185919081818185875af1925050503d8060008114610fff576040519150601f19603f3d011682016040523d82523d6000602084013e611004565b606091505b5091509150816110565760405162461bcd60e51b815260206004820152601e60248201527f4661696c656420746f2073656e6420457468657220746f2077696e6e657200006044820152606401610364565b7f05910ae47ba9e321711f5148424b841604d37e312309d7d7d89d1996f01fbd6984604051611085919061235d565b60405180910390a150505050565b60606004805480602002602001604051908101604052809291908181526020016000905b8282101561128257838290600052602060002090600502016040518060c00160405290816000820180548060200260200160405190810160405280929190818152602001828054801561113357602002820191906000526020600020905b81546001600160a01b03168152600190910190602001808311611115575b5050509183525050600182015460ff1660208083019190915260028301805460408051828502810185018252828152940193928301828280156111b357602002820191906000526020600020906000905b825461010083900a900460ff168152602060019283018181049485019490930390920291018084116111845790505b505050505081526020016003820180548060200260200160405190810160405280929190818152602001828054801561120b57602002820191906000526020600020905b8154815260200190600101908083116111f7575b5050509183525050600482015460ff8082161515602084015260409092019161010090910416600281111561125057634e487b7160e01b600052602160045260246000fd5b600281111561126f57634e487b7160e01b600052602160045260246000fd5b81525050815260200190600101906110b7565b50505050905090565b6000546001600160a01b031633146112b55760405162461bcd60e51b815260040161036490612315565b6001600160a01b03811661131a5760405162461bcd60e51b815260206004820152602660248201527f4f776e61626c653a206e6577206f776e657220697320746865207a65726f206160448201526564647265737360d01b6064820152608401610364565b61132381611706565b50565b60008060005b6004848154811061134d57634e487b7160e01b600052603260045260246000fd5b60009182526020909120600590910201548110156114295760016004858154811061138857634e487b7160e01b600052603260045260246000fd5b9060005260206000209060050201600301805490506113a7919061242d565b811161141757600484815481106113ce57634e487b7160e01b600052603260045260246000fd5b906000526020600020906005020160030181815481106113fe57634e487b7160e01b600052603260045260246000fd5b9060005260206000200154826114149190612415565b91505b8061142181612444565b91505061132c565b5092915050565b600034116114795760405162461bcd60e51b815260206004820152601660248201527506d7573742062652067726561746572207468616e20360541b6044820152606401610364565b3360009081526002602052604081205490611493826107e3565b60028111156114b257634e487b7160e01b600052602160045260246000fd5b1461150b5760405162461bcd60e51b815260206004820152602360248201527f4265747320617265206e6f74206265696e6720706c61636564207269676874206044820152626e6f7760e81b6064820152608401610364565b336000908152600360205260408120546004805460ff90921692918490811061154457634e487b7160e01b600052603260045260246000fd5b906000526020600020906005020190503481600301838154811061157857634e487b7160e01b600052603260045260246000fd5b9060005260206000200160008282546115919190612415565b90915550506040805133815260208101859052348183015290516001917e1ecf1d0c4d22f324b3ecb9cdf0e5f772bc74ac104e6626f4b3845433d03105919081900360600190a160005b600383015481101561163557600083600301828154811061160c57634e487b7160e01b600052603260045260246000fd5b906000526020600020015411611623575050505050565b8061162d81612444565b9150506115db565b50801561164e5760048201805461ff0019166101001790555b50505050565b60006004828154811061167757634e487b7160e01b600052603260045260246000fd5b60009182526020909120600590910201600481015490915060ff166117025760048101805460ff1916600190811790915560408051602081019091523381526116c29183919061185a565b506040805160208101909152606481526116e290600283019060016118bf565b5060408051602081019091526000815261075d906003830190600161199b565b5050565b600080546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b61175f81611782565b611768816117f3565b60018101805460ff19169055600401805461ff0019169055565b60005b60028201548110156117025760648260020182815481106117b657634e487b7160e01b600052603260045260246000fd5b90600052602060002090602091828204019190066101000a81548160ff021916908360ff16021790555080806117eb90612444565b915050611785565b60005b81548110156117025760038201546118109060019061242d565b811161184857600082600301828154811061183b57634e487b7160e01b600052603260045260246000fd5b6000918252602090912001555b8061185281612444565b9150506117f6565b8280548282559060005260206000209081019282156118af579160200282015b828111156118af57825182546001600160a01b0319166001600160a01b0390911617825560209092019160019091019061187a565b506118bb9291506119db565b5090565b82805482825590600052602060002090601f016020900481019282156118af5791602002820160005b8382111561192657835183826101000a81548160ff021916908360ff16021790555092602001926001016020816000010492830192600103026118e8565b80156119535782816101000a81549060ff0219169055600101602081600001049283019260010302611926565b50506118bb9291506119db565b8280548282559060005260206000209081019282156118af579160200282015b828111156118af578251825591602001919060010190611980565b8280548282559060005260206000209081019282156118af579160200282015b828111156118af578251829060ff169055916020019190600101906119bb565b5b808211156118bb57600081556001016119dc565b600060208284031215611a01578081fd5b81356001600160a01b0381168114611a17578182fd5b9392505050565b600060208284031215611a2f578081fd5b5035919050565b600060208284031215611a47578081fd5b813560ff81168114611a17578182fd5b6000815180845260208085019450808401835b83811015611a8657815187529582019590820190600101611a6a565b509495945050505050565b6000815480845260208085019450838352808320835b83811015611a8657815487529582019560019182019101611aa7565b6000815180845260208085019450808401835b83811015611a8657815160ff1687529582019590820190600101611ad6565b805480835260008281526020808220940193909190825b82601f82011015611d9357815460ff80821688526020611b35818a01838560081c1660ff169052565b6040611b4a818b01848660101c1660ff169052565b6060611b5f818c01858760181c1660ff169052565b6080611b73818d018688871c1660ff169052565b60a09350611b8a848d01868860281c1660ff169052565b60c0611b9f818e01878960301c1660ff169052565b60e0611bb4818f01888a60381c1660ff169052565b60ff88861c8816166101008f0152611bd76101208f01888a60481c1660ff169052565b611bec6101408f01888a60501c1660ff169052565b611c016101608f01888a60581c1660ff169052565b60ff88851c8816166101808f0152611c246101a08f01888a60681c1660ff169052565b611c396101c08f01888a60701c1660ff169052565b611c4e6101e08f01888a60781c1660ff169052565b60ff88841c8816166102008f0152611c716102208f01888a60881c1660ff169052565b611c866102408f01888a60901c1660ff169052565b611c9b6102608f01888a60981c1660ff169052565b60ff88871c8816166102808f0152611cbe6102a08f01888a60a81c1660ff169052565b611cd36102c08f01888a60b01c1660ff169052565b611ce86102e08f01888a60b81c1660ff169052565b60ff88831c8816166103008f0152611d0b6103208f01888a60c81c1660ff169052565b611d206103408f01888a60d01c1660ff169052565b611d356103608f01888a60d81c1660ff169052565b60ff88821c8816166103808f0152505050505050611d5e6103a08901828460e81c1660ff169052565b611d736103c08901828460f01c1660ff169052565b5060f81c6103e08701526104009095019460019190910190602001611b0c565b90549082811015611dae5760ff821686526020909501946001015b82811015611dca5760ff600883901c1686526020909501946001015b82811015611de65760ff601083901c1686526020909501946001015b82811015611e025760ff601883901c1686526020909501946001015b82811015611e1f57602082901c60ff168652602095909501946001015b82811015611e3b5760ff602883901c1686526020909501946001015b82811015611e575760ff603083901c1686526020909501946001015b82811015611e735760ff603883901c1686526020909501946001015b82811015611e8f5760ff604083901c1686526020909501946001015b82811015611eab5760ff604883901c1686526020909501946001015b82811015611ec75760ff605083901c1686526020909501946001015b82811015611ee35760ff605883901c1686526020909501946001015b82811015611eff5760ff606083901c1686526020909501946001015b82811015611f1b5760ff606883901c1686526020909501946001015b82811015611f375760ff607083901c1686526020909501946001015b82811015611f535760ff607883901c1686526020909501946001015b82811015611f6f5760ff608083901c1686526020909501946001015b82811015611f8b5760ff608883901c1686526020909501946001015b82811015611fa75760ff609083901c1686526020909501946001015b82811015611fc35760ff609883901c1686526020909501946001015b82811015611fdf5760ff60a083901c1686526020909501946001015b82811015611ffb5760ff60a883901c1686526020909501946001015b828110156120175760ff60b083901c1686526020909501946001015b828110156120335760ff60b883901c1686526020909501946001015b8281101561204f5760ff60c083901c1686526020909501946001015b8281101561206b5760ff60c883901c1686526020909501946001015b828110156120875760ff60d083901c1686526020909501946001015b828110156120a35760ff60d883901c1686526020909501946001015b828110156120bf5760ff60e083901c1686526020909501946001015b828110156120db5760ff60e883901c1686526020909501946001015b828110156120f75760ff60f083901c1686526020909501946001015b8281101561210d5760f882901c86526020860195505b5093949350505050565b6003811061213557634e487b7160e01b600052602160045260246000fd5b9052565b805160c080845281519084018190526000916020919082019060e0860190845b818110156121805783516001600160a01b0316835260208301938501939250600101612159565b50508483015160ff81168785015291506040850151925085810360408701526121a98184611ac3565b92505050606083015184820360608601526121c48282611a57565b91505060808301516121da608086018215159052565b5060a08301516121ed60a0860182612117565b509392505050565b60c08083528154908301819052600082815260208120909160e0850190835b8181101561223b5783546001600160a01b0316835260019384019360209093019201612214565b5050600184015460ff1660208601819052858203604087015291506122638160028601611af5565b915050838103606085015261227b8160038501611a91565b905060048301546122936080860160ff831615159052565b6121ed60a0860160ff8360081c16612117565b6000602080830181845280855180835260408601915060408160051b8701019250838701855b828110156122fa57603f198886030184526122e8858351612139565b945092850192908501906001016122cc565b5092979650505050505050565b60208101610c888284612117565b6020808252818101527f4f776e61626c653a2063616c6c6572206973206e6f7420746865206f776e6572604082015260600190565b602081526000611a176020830184612139565b60408152600061237060408301846121f5565b8281036020840152600981526833b0b6b29037bb32b960b91b60208201526040810191505092915050565b6040815260006123ae60408301846121f5565b828103602084015260088152676a6f696e47616d6560c01b60208201526040810191505092915050565b6040815260006123eb60408301846121f5565b828103602084015260088152676e65772067616d6560c01b60208201526040810191505092915050565b600082198211156124285761242861247f565b500190565b60008282101561243f5761243f61247f565b500390565b60006000198214156124585761245861247f565b5060010190565b600060ff821660ff8114156124765761247661247f565b60010192915050565b634e487b7160e01b600052601160045260246000fdfea2646970667358221220c6ad91a378bbb2d9df7366ba350cb702fb999854991f13b8b661eaec01ebc3a564736f6c63430008040033",
-  "devdoc": {
-    "kind": "dev",
-    "methods": {
-      "emergencyWithdraw(uint256)": {
-        "params": {
-          "_gameId": "The index of the game in the games array for lookup"
-        }
-      },
-      "getAllGames()": {
-        "returns": {
-          "_0": "All games in storage"
-        }
-      },
-      "getGame(uint256)": {
-        "params": {
-          "_gameId": "The ID number/Index number of the game"
-        },
-        "returns": {
-          "_0": "The details of the game"
-        }
-      },
-      "getGameId(address)": {
-        "returns": {
-          "_0": "The index of the game in the games array"
-        }
-      },
-      "getStatus(uint256)": {
-        "params": {
-          "_gameId": "The index of the game in the games array for lookup"
-        }
-      },
-      "joinGame(address)": {
-        "params": {
-          "_address": "is the public key of the game creator"
-        }
-      },
-      "newGame()": {
-        "details": "Must be initialized resulting in two transactions for new games"
-      },
-      "owner()": {
-        "details": "Returns the address of the current owner."
-      },
-      "renounceOwnership()": {
-        "details": "Leaves the contract without owner. It will not be possible to call `onlyOwner` functions anymore. Can only be called by the current owner. NOTE: Renouncing ownership will leave the contract without an owner, thereby removing any functionality that is only available to the owner."
-      },
-      "transferOwnership(address)": {
-        "details": "Transfers ownership of the contract to a new account (`newOwner`). Can only be called by the current owner."
-      }
-    },
-    "version": 1
-  },
-  "userdoc": {
-    "kind": "user",
-    "methods": {
-      "emergencyWithdraw(uint256)": {
-        "notice": "Returns all bets to respective users"
-      },
-      "getAllGames()": {
-        "notice": "Retrieve all games ever created"
-      },
-      "getGame(uint256)": {
-        "notice": "Retrieve a single game object"
-      },
-      "getGameId(address)": {
-        "notice": "Uses address of the creator of the game to retrieve the game index"
-      },
-      "getStatus(uint256)": {
-        "notice": "Returns the progress of the game"
-      },
-      "joinGame(address)": {
-        "notice": "Join a game already in progress"
-      },
-      "newGame()": {
-        "notice": "Adds a new empty game to storage"
-      },
-      "setGame()": {
-        "notice": "Set the name and initial parameters of new games"
-      }
-    },
-    "version": 1
-  },
-  "storageLayout": {
-    "storage": [
-      {
-        "astId": 7,
-        "contract": "contracts/DiceGame.sol:DiceGame",
-        "label": "_owner",
-        "offset": 0,
-        "slot": "0",
-        "type": "t_address"
-      },
-      {
-        "astId": 578,
-        "contract": "contracts/DiceGame.sol:DiceGame",
-        "label": "gameCounter",
-        "offset": 0,
-        "slot": "1",
-        "type": "t_uint256"
-      },
-      {
-        "astId": 603,
-        "contract": "contracts/DiceGame.sol:DiceGame",
-        "label": "userToGameId",
-        "offset": 0,
-        "slot": "2",
-        "type": "t_mapping(t_address,t_uint256)"
-      },
-      {
-        "astId": 607,
-        "contract": "contracts/DiceGame.sol:DiceGame",
-        "label": "userToIndex",
-        "offset": 0,
-        "slot": "3",
-        "type": "t_mapping(t_address,t_uint8)"
-      },
-      {
-        "astId": 629,
-        "contract": "contracts/DiceGame.sol:DiceGame",
-        "label": "games",
-        "offset": 0,
-        "slot": "4",
-        "type": "t_array(t_struct(Game)599_storage)dyn_storage"
-      }
-    ],
-    "types": {
-      "t_address": {
-        "encoding": "inplace",
-        "label": "address",
-        "numberOfBytes": "20"
-      },
-      "t_array(t_address)dyn_storage": {
-        "base": "t_address",
-        "encoding": "dynamic_array",
-        "label": "address[]",
-        "numberOfBytes": "32"
-      },
-      "t_array(t_struct(Game)599_storage)dyn_storage": {
-        "base": "t_struct(Game)599_storage",
-        "encoding": "dynamic_array",
-        "label": "struct DiceGameFactory.Game[]",
-        "numberOfBytes": "32"
-      },
-      "t_array(t_uint256)dyn_storage": {
-        "base": "t_uint256",
-        "encoding": "dynamic_array",
-        "label": "uint256[]",
-        "numberOfBytes": "32"
-      },
-      "t_array(t_uint8)dyn_storage": {
-        "base": "t_uint8",
-        "encoding": "dynamic_array",
-        "label": "uint8[]",
-        "numberOfBytes": "32"
-      },
-      "t_bool": {
-        "encoding": "inplace",
-        "label": "bool",
-        "numberOfBytes": "1"
-      },
-      "t_enum(Status)582": {
-        "encoding": "inplace",
-        "label": "enum DiceGameFactory.Status",
-        "numberOfBytes": "1"
-      },
-      "t_mapping(t_address,t_uint256)": {
-        "encoding": "mapping",
-        "key": "t_address",
-        "label": "mapping(address => uint256)",
-        "numberOfBytes": "32",
-        "value": "t_uint256"
-      },
-      "t_mapping(t_address,t_uint8)": {
-        "encoding": "mapping",
-        "key": "t_address",
-        "label": "mapping(address => uint8)",
-        "numberOfBytes": "32",
-        "value": "t_uint8"
-      },
-      "t_struct(Game)599_storage": {
-        "encoding": "inplace",
-        "label": "struct DiceGameFactory.Game",
-        "members": [
-          {
-            "astId": 585,
-            "contract": "contracts/DiceGame.sol:DiceGame",
-            "label": "players",
-            "offset": 0,
-            "slot": "0",
-            "type": "t_array(t_address)dyn_storage"
-          },
-          {
-            "astId": 587,
-            "contract": "contracts/DiceGame.sol:DiceGame",
-            "label": "winnerIndex",
-            "offset": 0,
-            "slot": "1",
-            "type": "t_uint8"
-          },
-          {
-            "astId": 590,
-            "contract": "contracts/DiceGame.sol:DiceGame",
-            "label": "scores",
-            "offset": 0,
-            "slot": "2",
-            "type": "t_array(t_uint8)dyn_storage"
-          },
-          {
-            "astId": 593,
-            "contract": "contracts/DiceGame.sol:DiceGame",
-            "label": "bets",
-            "offset": 0,
-            "slot": "3",
-            "type": "t_array(t_uint256)dyn_storage"
-          },
-          {
-            "astId": 595,
-            "contract": "contracts/DiceGame.sol:DiceGame",
-            "label": "initialized",
-            "offset": 0,
-            "slot": "4",
-            "type": "t_bool"
-          },
-          {
-            "astId": 598,
-            "contract": "contracts/DiceGame.sol:DiceGame",
-            "label": "currentStatus",
-            "offset": 1,
-            "slot": "4",
-            "type": "t_enum(Status)582"
-          }
-        ],
-        "numberOfBytes": "160"
-      },
-      "t_uint256": {
-        "encoding": "inplace",
-        "label": "uint256",
-        "numberOfBytes": "32"
-      },
-      "t_uint8": {
-        "encoding": "inplace",
-        "label": "uint8",
-        "numberOfBytes": "1"
-      }
-    }
-  }
+  "bytecode": "0x61018060405260016005553480156200001757600080fd5b506040516200363a3803806200363a8339810160408190526200003a9162000309565b6040518060400160405280600e81526020016d5468726565734469636547616d6560901b815250604051806040016040528060018152602001603160f81b815250620000956200008f6200023960201b60201c565b6200023d565b60018055620000a68260026200028d565b61012052620000b78160036200028d565b61014052815160208084019190912060e052815190820120610100524660a0526200014560e05161010051604080517f8b73c3c69bb8fe3d512ecc4cf759cc79239f7b179b0ffacaa9a75d522b39400f60208201529081019290925260608201524660808201523060a082015260009060c00160405160208183030381529060405280519060200120905090565b60805250503060c0526001600160a01b038216620001aa5760405162461bcd60e51b815260206004820152601e60248201527f526566657265652063616e6e6f74206265207a65726f2061646472657373000060448201526064015b60405180910390fd5b61012c8110158015620001c0575062093a808111155b6200020e5760405162461bcd60e51b815260206004820152601560248201527f496e76616c696420726f756e642074696d656f757400000000000000000000006044820152606401620001a1565b600480546001600160a01b0319166001600160a01b039390931692909217909155610160526200052e565b3390565b600080546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b6000602083511015620002ad57620002a583620002c6565b9050620002c0565b81620002ba8482620003ec565b5060ff90505b92915050565b600080829050601f81511115620002f4578260405163305a27a960e01b8152600401620001a19190620004b8565b8051620003018262000509565b179392505050565b600080604083850312156200031d57600080fd5b82516001600160a01b03811681146200033557600080fd5b6020939093015192949293505050565b634e487b7160e01b600052604160045260246000fd5b600181811c908216806200037057607f821691505b6020821081036200039157634e487b7160e01b600052602260045260246000fd5b50919050565b601f821115620003e7576000816000526020600020601f850160051c81016020861015620003c25750805b601f850160051c820191505b81811015620003e357828155600101620003ce565b5050505b505050565b81516001600160401b0381111562000408576200040862000345565b62000420816200041984546200035b565b8462000397565b602080601f8311600181146200045857600084156200043f5750858301515b600019600386901b1c1916600185901b178555620003e3565b600085815260208120601f198616915b82811015620004895788860151825594840194600190910190840162000468565b5085821015620004a85787850151600019600388901b60f8161c191681555b5050505050600190811b01905550565b60006020808352835180602085015260005b81811015620004e857858101830151858201604001528201620004ca565b506000604082860101526040601f19601f8301168501019250505092915050565b80516020808301519190811015620003915760001960209190910360031b1b16919050565b60805160a05160c05160e0516101005161012051610140516101605161309f6200059b600039600081816102e701526115ea0152600061106c015260006110410152600061270a015260006126e20152600061263d0152600061266701526000612691015261309f6000f3fe60806040526004361061019c5760003560e01c80638058031f116100ec578063b135bbb01161008a578063cc9f3c5111610064578063cc9f3c51146104a9578063efaa55a0146104c9578063f2fde38b146104e9578063f698da251461050957600080fd5b8063b135bbb01461043f578063b1fb79c014610455578063c4a796c11461048957600080fd5b80638da5cb5b116100c65780638da5cb5b146103a75780639421b999146103c5578063a2f77bcc146103e5578063a83d3e8d1461041257600080fd5b80638058031f1461035357806384b0196e1461036a57806385f07bbe1461039257600080fd5b80633feef58a1161015957806353c298d81161013357806353c298d8146102d5578063715018a6146103095780637255d7291461031e5780637d2927181461033357600080fd5b80633feef58a14610273578063402914f5146102935780634411b3eb146102c057600080fd5b806310fe7c48146101a157806326055c3a146101b657806327ff6223146101df578063357401f5146102065780633b1bebd1146102265780633ccfd60b1461025e575b600080fd5b6101b46101af366004612a66565b61051e565b005b3480156101c257600080fd5b506101cc61012c81565b6040519081526020015b60405180910390f35b3480156101eb57600080fd5b506101f4601e81565b60405160ff90911681526020016101d6565b34801561021257600080fd5b506101b4610221366004612a66565b610813565b34801561023257600080fd5b50600454610246906001600160a01b031681565b6040516001600160a01b0390911681526020016101d6565b34801561026a57600080fd5b506101b4610a57565b34801561027f57600080fd5b506101b461028e366004612a66565b610b99565b34801561029f57600080fd5b506101cc6102ae366004612a9b565b60096020526000908152604090205481565b3480156102cc57600080fd5b506101f4600881565b3480156102e157600080fd5b506101cc7f000000000000000000000000000000000000000000000000000000000000000081565b34801561031557600080fd5b506101b4610c86565b34801561032a57600080fd5b506101cc610c98565b34801561033f57600080fd5b506101b461034e366004612aff565b610d98565b34801561035f57600080fd5b506101cc62093a8081565b34801561037657600080fd5b5061037f611033565b6040516101d69796959493929190612c03565b34801561039e57600080fd5b506101f4600281565b3480156103b357600080fd5b506000546001600160a01b0316610246565b3480156103d157600080fd5b506101b46103e0366004612c9c565b6110bc565b3480156103f157600080fd5b50610405610400366004612a66565b6112a8565b6040516101d69190612d76565b34801561041e57600080fd5b506101cc61042d366004612a9b565b60076020526000908152604090205481565b34801561044b57600080fd5b506101cc60055481565b34801561046157600080fd5b506101cc7f0ad5d6286d71c8ae6e587128f8c06581954ae442263ba5896e947726a0e0618e81565b34801561049557600080fd5b506101b46104a4366004612a9b565b6114bb565b3480156104b557600080fd5b506101b46104c4366004612a66565b61156b565b3480156104d557600080fd5b506101b46104e4366004612a66565b6118f4565b3480156104f557600080fd5b506101b4610504366004612a9b565b611b18565b34801561051557600080fd5b506101cc611b8e565b610526611b9d565b6000341161057b5760405162461bcd60e51b815260206004820152601d60248201527f426574206d7573742062652067726561746572207468616e207a65726f00000060448201526064015b60405180910390fd5b801580159061059857503360009081526007602052604090205481145b6105b45760405162461bcd60e51b815260040161057290612e1d565b6000818152600660205260408120908154600160a01b900460ff1660028111156105e0576105e0612cc8565b1461062d5760405162461bcd60e51b815260206004820152601b60248201527f4265747320617265206e6f74206f70656e207269676874206e6f7700000000006044820152606401610572565b3360008181526008602052604090205460058301805460ff90921692918390811061065a5761065a612e47565b6000918252602090912001546001600160a01b03161461068c5760405162461bcd60e51b815260040161057290612e5d565b816006018160ff16815481106106a4576106a4612e47565b90600052602060002001546000146106f35760405162461bcd60e51b815260206004820152601260248201527110995d08185b1c9958591e481c1b1858d95960721b6044820152606401610572565b816002015460000361070a5734600283015561075d565b8160020154341461075d5760405162461bcd60e51b815260206004820152601e60248201527f426574206d757374206d6174636820746865207461626c65207374616b6500006044820152606401610572565b34826006018260ff168154811061077657610776612e47565b906000526020600020018190555060018260030160008282546107999190612ea0565b9091555050600182015460405134815233919085907ffdd8ed02332acacb3420e7345a9adadb30877075eade2bcde9fe778e8bb71e429060200160405180910390a460058201546002118015906107f7575060058201546003830154145b156108055761080583611bf6565b505061081060018055565b50565b61081b611b9d565b801580159061083857503360009081526007602052604090205481145b6108545760405162461bcd60e51b815260040161057290612e1d565b6000818152600660205260408120908154600160a01b900460ff16600281111561088057610880612cc8565b146108d95760405162461bcd60e51b815260206004820152602360248201527f43616e6e6f742063616e63656c20626574206f6e636520726f756e642073746160448201526272747360e81b6064820152608401610572565b3360008181526008602052604090205460058301805460ff90921692918390811061090657610906612e47565b6000918252602090912001546001600160a01b0316146109385760405162461bcd60e51b815260040161057290612e5d565b6000826006018260ff168154811061095257610952612e47565b90600052602060002001549050600081116109a25760405162461bcd60e51b815260206004820152601060248201526f139bc818995d081d1bc818d85b98d95b60821b6044820152606401610572565b6000836006018360ff16815481106109bc576109bc612e47565b906000526020600020018190555060018360030160008282546109df9190612eb3565b909155505060038301546000036109f857600060028401555b336001600160a01b03168360010154857ffc1d8b911e3647817d88acaf2b93f2c4db030b67ed7ccfcf281af9533a3a325484604051610a3991815260200190565b60405180910390a4610a4b3382611c87565b50505061081060018055565b610a5f611b9d565b3360009081526009602052604090205480610ab25760405162461bcd60e51b81526020600482015260136024820152724e6f7468696e6720746f20776974686472617760681b6044820152606401610572565b3360008181526009602052604080822091909155517f7084f5476618d8e60b11ef0d7d3f06914655adb8793e28ff7f018d4c76d505d590610af69084815260200190565b60405180910390a2604051600090339083908381818185875af1925050503d8060008114610b40576040519150601f19603f3d011682016040523d82523d6000602084013e610b45565b606091505b5050905080610b8c5760405162461bcd60e51b8152602060048201526013602482015272115512081d1c985b9cd9995c8819985a5b1959606a1b6044820152606401610572565b5050610b9760018055565b565b610ba1611b9d565b8015801590610bbe57503360009081526007602052604090205481145b610bda5760405162461bcd60e51b815260040161057290612e1d565b60008082815260066020526040902054600160a01b900460ff166002811115610c0557610c05612cc8565b14610c5e5760405162461bcd60e51b815260206004820152602360248201527f43616e6e6f74206c6561766520647572696e6720616e2061637469766520726f6044820152621d5b9960ea1b6064820152608401610572565b6000610c6a8233611d58565b90508015610c7c57610c7c3382611c87565b5061081060018055565b610c8e6120a4565b610b9760006120fe565b6000610ca2611b9d565b6000610caf33600061214e565b600580549192506000610cc183612ec6565b90915550600081815260066020818152604080842080546001600160a81b0319163360ff60a01b198116919091178255600180830181905560058301805480830182559088528588200180546001600160a01b03191683179055948201805495860181558652838620909401859055838552600783528185208690556008909252808420805460ff191690555193955092909185917fc3e0f84839dc888c892a013d10c8f9d6dc05a21a879d0ce468ca558013e9121c9190a38115610d8a57610d8a3383611c87565b5050610d9560018055565b90565b610da0611b9d565b600087815260066020526040902060018154600160a01b900460ff166002811115610dcd57610dcd612cc8565b14610e155760405162461bcd60e51b8152602060048201526018602482015277526f756e64206973206e6f7420696e2070726f677265737360401b6044820152606401610572565b86816001015414610e565760405162461bcd60e51b815260206004820152600b60248201526a15dc9bdb99c81c9bdd5b9960aa1b6044820152606401610572565b83421115610ea65760405162461bcd60e51b815260206004820152601c60248201527f536574746c656d656e74207369676e61747572652065787069726564000000006044820152606401610572565b6005810154858114610ef15760405162461bcd60e51b81526020600482015260146024820152730a6c6dee4ca40c6deeadce840dad2e6dac2e8c6d60631b6044820152606401610572565b610f008989898989898961221f565b600080610f0e848a8a612360565b855460ff60a01b191686556001808701805493955091935091600090610f35908490612ea0565b90915550506000600285018190556003850181905560048501556040518a908c907fb55d0384a27642042b071a9a9279161ab775e8c7ca14a7cb62e649e35befdc5590610f899086908e908e908890612f26565b60405180910390a381516000610f9f8284612f74565b90506000610fad8385612f88565b90506000610fbb848f612f88565b905060005b84811015611018576000828214610fd8576000610fda565b835b610fe49086612ea0565b9050801561100f5761100f88838151811061100157611001612e47565b602002602001015182611c87565b50600101610fc0565b50505050505050505061102a60018055565b50505050505050565b6000606080828080836110677f00000000000000000000000000000000000000000000000000000000000000006002612585565b6110927f00000000000000000000000000000000000000000000000000000000000000006003612585565b60408051600080825260208201909252600f60f81b9b939a50919850469750309650945092509050565b6110c4611b9d565b6000828152600660205260409020600181015415801590611101575060008154600160a01b900460ff1660028111156110ff576110ff612cc8565b145b61115c5760405162461bcd60e51b815260206004820152602660248201527f43616e206f6e6c792072656d6f766520706c6179657273206265747765656e20604482015265726f756e647360d01b6064820152608401610572565b80546001600160a01b031633146111c35760405162461bcd60e51b815260206004820152602560248201527f4f6e6c792074686520726f6f6d20686f73742063616e2072656d6f766520706c604482015264617965727360d81b6064820152608401610572565b336001600160a01b038316036112145760405162461bcd60e51b8152602060048201526016602482015275557365206c6561766547616d6520746f206c6561766560501b6044820152606401610572565b6001600160a01b038216600090815260076020526040902054831461127b5760405162461bcd60e51b815260206004820152601a60248201527f506c61796572206973206e6f7420696e20746869732067616d650000000000006044820152606401610572565b60006112878484611d58565b90508015611299576112998382611c87565b50506112a460018055565b5050565b6112f76040805161012081018252600080825260208201819052909182019081526020016000815260200160008152602001600081526020016000815260200160608152602001606081525090565b6000828152600660205260409020600181015461134c5760405162461bcd60e51b815260206004820152601360248201527211d85b5948191bd95cc81b9bdd08195e1a5cdd606a1b6044820152606401610572565b6000805b60068301548110156113915782600601818154811061137157611371612e47565b9060005260206000200154826113879190612ea0565b9150600101611350565b50604080516101208101825285815283546001600160a01b03811660208301529091820190600160a01b900460ff1660028111156113d1576113d1612cc8565b81526020018360010154815260200183600201548152602001828152602001836004015481526020018360050180548060200260200160405190810160405280929190818152602001828054801561145257602002820191906000526020600020905b81546001600160a01b03168152600190910190602001808311611434575b50505050508152602001836006018054806020026020016040519081016040528092919081815260200182805480156114aa57602002820191906000526020600020905b815481526020019060010190808311611496575b505050505081525092505050919050565b6114c36120a4565b6001600160a01b0381166115195760405162461bcd60e51b815260206004820152601e60248201527f526566657265652063616e6e6f74206265207a65726f206164647265737300006044820152606401610572565b600480546001600160a01b038381166001600160a01b0319831681179093556040519116919082907f38782db2aa48f047cf167b568b0208164770cae4fafec2647db951441657255d90600090a35050565b611573611b9d565b600081815260066020526040902060018154600160a01b900460ff1660028111156115a0576115a0612cc8565b146115e85760405162461bcd60e51b8152602060048201526018602482015277526f756e64206973206e6f7420696e2070726f677265737360401b6044820152606401610572565b7f000000000000000000000000000000000000000000000000000000000000000081600401546116189190612ea0565b4210156116675760405162461bcd60e51b815260206004820152601b60248201527f526f756e6420686173206e6f742074696d6564206f75742079657400000000006044820152606401610572565b600581015460008167ffffffffffffffff81111561168757611687612f9c565b6040519080825280602002602001820160405280156116b0578160200160208202803683370190505b50905060008267ffffffffffffffff8111156116ce576116ce612f9c565b6040519080825280602002602001820160405280156116f7578160200160208202803683370190505b5090506000805b848110156118015785600501818154811061171b5761171b612e47565b9060005260206000200160009054906101000a90046001600160a01b031684828151811061174b5761174b612e47565b60200260200101906001600160a01b031690816001600160a01b03168152505085600601818154811061178057611780612e47565b906000526020600020015483828151811061179d5761179d612e47565b6020026020010181815250508560060181815481106117be576117be612e47565b9060005260206000200154826117d49190612ea0565b915060008660060182815481106117ed576117ed612e47565b6000918252602090912001556001016116fe565b5060018581018054875460ff60a01b19168855919060006118228385612ea0565b9091555050600060028701819055600387018190556004870155604051828152819088907f9c15c381df589f04fb5485dd5ac0b745c3c96addc79b633b42b446b87dfe16bc9060200160405180910390a360005b858110156118e457600084828151811061189257611892612e47565b602002602001015111156118dc576118dc8582815181106118b5576118b5612e47565b60200260200101518583815181106118cf576118cf612e47565b6020026020010151611c87565b600101611876565b5050505050505061081060018055565b6118fc611b9d565b600081815260066020526040902060018101546119515760405162461bcd60e51b815260206004820152601360248201527211d85b5948191bd95cc81b9bdd08195e1a5cdd606a1b6044820152606401610572565b60008154600160a01b900460ff16600281111561197057611970612cc8565b146119ce5760405162461bcd60e51b815260206004820152602860248201527f43616e6e6f74206a6f696e207768696c65206120726f756e6420697320696e2060448201526770726f677265737360c01b6064820152608401610572565b33600090815260076020526040902054829003611a245760405162461bcd60e51b8152602060048201526014602482015273416c726561647920696e20746869732067616d6560601b6044820152606401610572565b6005810154600811611a675760405162461bcd60e51b815260206004820152600c60248201526b11d85b59481a5cc8199d5b1b60a21b6044820152606401610572565b6000611a73338461214e565b600583018054600180820183556000928352602080842083018054336001600160a01b03199091168117909155600688018054938401815585528185209092018490558184526007815260408085208990556008909152808420805460ff191660ff8516179055519394509092909186917f87969bc7faf902221a147b95ceba76e011c5efb0339a0a8ee7a2bb82d9cfbbd69190a38115610a4b57610a4b3383611c87565b611b206120a4565b6001600160a01b038116611b855760405162461bcd60e51b815260206004820152602660248201527f4f776e61626c653a206e6577206f776e657220697320746865207a65726f206160448201526564647265737360d01b6064820152608401610572565b610810816120fe565b6000611b98612630565b905090565b600260015403611bef5760405162461bcd60e51b815260206004820152601f60248201527f5265656e7472616e637947756172643a207265656e7472616e742063616c6c006044820152606401610572565b6002600155565b6000818152600660205260408120805460ff60a01b1916600160a01b17815542600482015560058101546002820154919291611c329190612fb2565b60018301546002840154604080519182526020820184905242908201529192509084907fe6e1f44abb81ab6aba2d28648385d8bc8bbad852ae38fc0feb6e90e0a169a4f19060600160405180910390a3505050565b6000826001600160a01b03168261c35090604051600060405180830381858888f193505050503d8060008114611cd9576040519150601f19603f3d011682016040523d82523d6000602084013e611cde565b606091505b5050905080611d53576001600160a01b03831660009081526009602052604081208054849290611d0f908490612ea0565b90915550506040518281526001600160a01b038416907f22016a449f75d794c27402681d5b7900983eefba1391a4bd4e93c4b39c0ba3e79060200160405180910390a25b505050565b60008281526006602090815260408083206001600160a01b038516808552600890935290832054600582018054929360ff9092169283908110611d9d57611d9d612e47565b6000918252602090912001546001600160a01b031614611dcf5760405162461bcd60e51b815260040161057290612e5d565b816006018160ff1681548110611de757611de7612e47565b60009182526020822001546005840154909450611e0690600190612eb3565b9050808260ff1614611ef9576000836005018281548110611e2957611e29612e47565b6000918252602090912001546005850180546001600160a01b039092169250829160ff8616908110611e5d57611e5d612e47565b9060005260206000200160006101000a8154816001600160a01b0302191690836001600160a01b03160217905550836006018281548110611ea057611ea0612e47565b9060005260206000200154846006018460ff1681548110611ec357611ec3612e47565b60009182526020808320909101929092556001600160a01b0390921682526008905260409020805460ff841660ff199091161790555b82600501805480611f0c57611f0c612fc9565b600082815260209020810160001990810180546001600160a01b031916905501905560068301805480611f4157611f41612fc9565b6000828152602080822083016000199081018390559092019092556001600160a01b038716825260078152604080832083905560089091529020805460ff191690558315611fb7576001836003016000828254611f9e9190612eb3565b90915550506003830154600003611fb757600060028401555b6005830154600003611fdc5782546001600160a81b031916600160a11b178355612057565b82546001600160a01b0380871691160361202d578260050160008154811061200657612006612e47565b60009182526020909120015483546001600160a01b0319166001600160a01b039091161783555b6005830154600211801590612049575060058301546003840154145b156120575761205786611bf6565b846001600160a01b0316867f5ecc3f158b8882fa32fb8339b56f501d55fe2cd744a3f9bb628c03d6796606268660405161209391815260200190565b60405180910390a350505092915050565b6000546001600160a01b03163314610b975760405162461bcd60e51b815260206004820181905260248201527f4f776e61626c653a2063616c6c6572206973206e6f7420746865206f776e65726044820152606401610572565b600080546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b6001600160a01b03821660009081526007602052604081205480158061217357508281145b15612182576000915050612219565b60008082815260066020526040902054600160a01b900460ff1660028111156121ad576121ad612cc8565b1461220b5760405162461bcd60e51b815260206004820152602860248201527f46696e697368206f7220726566756e6420796f75722061637469766520726f756044820152671b9908199a5c9cdd60c21b6064820152608401610572565b6122158185611d58565b9150505b92915050565b60007f0ad5d6286d71c8ae6e587128f8c06581954ae442263ba5896e947726a0e0618e88888888604051602001612257929190612fdf565b60408051601f198184030181528282528051602091820120908301959095528101929092526060820152608081019190915260a0810185905260c00160405160208183030381529060405280519060200120905060006122f56122b98361275b565b85858080601f01602080910402602001604051908101604052809392919081815260200183838082843760009201919091525061278892505050565b6004549091506001600160a01b038083169116146123555760405162461bcd60e51b815260206004820152601960248201527f496e76616c69642072656665726565207369676e6174757265000000000000006044820152606401610572565b505050505050505050565b600583015460609060009081612378601e6001612ffb565b90506000805b8381101561243357600088888381811061239a5761239a612e47565b90506020020160208101906123af9190613014565b9050601e60ff821611156123f55760405162461bcd60e51b815260206004820152600d60248201526c496e76616c69642073636f726560981b6044820152606401610572565b8360ff168160ff16101561240f578093506001925061242a565b8360ff168160ff160361242a57612427600184612ea0565b92505b5060010161237e565b508067ffffffffffffffff81111561244d5761244d612f9c565b604051908082528060200260200182016040528015612476578160200160208202803683370190505b5094506000805b848110156125785789600601818154811061249a5761249a612e47565b9060005260206000200154866124b09190612ea0565b955060008a60060182815481106124c9576124c9612e47565b60009182526020909120015560ff84168989838181106124eb576124eb612e47565b90506020020160208101906125009190613014565b60ff16036125705789600501818154811061251d5761251d612e47565b6000918252602090912001546001600160a01b0316878361253d81612ec6565b94508151811061254f5761254f612e47565b60200260200101906001600160a01b031690816001600160a01b0316815250505b60010161247d565b5050505050935093915050565b606060ff831461259f57612598836127ac565b9050612219565b8180546125ab9061302f565b80601f01602080910402602001604051908101604052809291908181526020018280546125d79061302f565b80156126245780601f106125f957610100808354040283529160200191612624565b820191906000526020600020905b81548152906001019060200180831161260757829003601f168201915b50505050509050612219565b6000306001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001614801561268957507f000000000000000000000000000000000000000000000000000000000000000046145b156126b357507f000000000000000000000000000000000000000000000000000000000000000090565b611b98604080517f8b73c3c69bb8fe3d512ecc4cf759cc79239f7b179b0ffacaa9a75d522b39400f60208201527f0000000000000000000000000000000000000000000000000000000000000000918101919091527f000000000000000000000000000000000000000000000000000000000000000060608201524660808201523060a082015260009060c00160405160208183030381529060405280519060200120905090565b6000612219612768612630565b8360405161190160f01b8152600281019290925260228201526042902090565b600080600061279785856127eb565b915091506127a481612830565b509392505050565b606060006127b98361297a565b604080516020808252818301909252919250600091906020820181803683375050509182525060208101929092525090565b60008082516041036128215760208301516040840151606085015160001a612815878285856129a2565b94509450505050612829565b506000905060025b9250929050565b600081600481111561284457612844612cc8565b0361284c5750565b600181600481111561286057612860612cc8565b036128ad5760405162461bcd60e51b815260206004820152601860248201527f45434453413a20696e76616c6964207369676e617475726500000000000000006044820152606401610572565b60028160048111156128c1576128c1612cc8565b0361290e5760405162461bcd60e51b815260206004820152601f60248201527f45434453413a20696e76616c6964207369676e6174757265206c656e677468006044820152606401610572565b600381600481111561292257612922612cc8565b036108105760405162461bcd60e51b815260206004820152602260248201527f45434453413a20696e76616c6964207369676e6174757265202773272076616c604482015261756560f01b6064820152608401610572565b600060ff8216601f81111561221957604051632cd44ac360e21b815260040160405180910390fd5b6000807f7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a08311156129d95750600090506003612a5d565b6040805160008082526020820180845289905260ff881692820192909252606081018690526080810185905260019060a0016020604051602081039080840390855afa158015612a2d573d6000803e3d6000fd5b5050604051601f1901519150506001600160a01b038116612a5657600060019250925050612a5d565b9150600090505b94509492505050565b600060208284031215612a7857600080fd5b5035919050565b80356001600160a01b0381168114612a9657600080fd5b919050565b600060208284031215612aad57600080fd5b612ab682612a7f565b9392505050565b60008083601f840112612acf57600080fd5b50813567ffffffffffffffff811115612ae757600080fd5b60208301915083602082850101111561282957600080fd5b600080600080600080600060a0888a031215612b1a57600080fd5b8735965060208801359550604088013567ffffffffffffffff80821115612b4057600080fd5b818a0191508a601f830112612b5457600080fd5b813581811115612b6357600080fd5b8b60208260051b8501011115612b7857600080fd5b6020830197508096505060608a0135945060808a0135915080821115612b9d57600080fd5b50612baa8a828b01612abd565b989b979a50959850939692959293505050565b6000815180845260005b81811015612be357602081850181015186830182015201612bc7565b506000602082860101526020601f19601f83011685010191505092915050565b60ff60f81b881681526000602060e06020840152612c2460e084018a612bbd565b8381036040850152612c36818a612bbd565b606085018990526001600160a01b038816608086015260a0850187905284810360c08601528551808252602080880193509091019060005b81811015612c8a57835183529284019291840191600101612c6e565b50909c9b505050505050505050505050565b60008060408385031215612caf57600080fd5b82359150612cbf60208401612a7f565b90509250929050565b634e487b7160e01b600052602160045260246000fd5b60038110612cfc57634e487b7160e01b600052602160045260246000fd5b9052565b60008151808452602080850194506020840160005b83811015612d3a5781516001600160a01b031687529582019590820190600101612d15565b509495945050505050565b60008151808452602080850194506020840160005b83811015612d3a57815187529582019590820190600101612d5a565b602081528151602082015260006020830151612d9d60408401826001600160a01b03169052565b506040830151612db06060840182612cde565b5060608301516080830152608083015160a083015260a083015160c083015260c083015160e083015260e08301516101206101008181860152612df7610140860184612d00565b90860151858203601f190183870152909250612e138382612d45565b9695505050505050565b60208082526010908201526f4e6f7420696e20746869732067616d6560801b604082015260600190565b634e487b7160e01b600052603260045260246000fd5b602080825260139082015272125b9d985b1a59081c1b185e595c881cdb1bdd606a1b604082015260600190565b634e487b7160e01b600052601160045260246000fd5b8082018082111561221957612219612e8a565b8181038181111561221957612219612e8a565b600060018201612ed857612ed8612e8a565b5060010190565b803560ff81168114612a9657600080fd5b8183526000602080850194508260005b85811015612d3a5760ff612f1383612edf565b1687529582019590820190600101612f00565b606081526000612f396060830187612d00565b8281036020840152612f4c818688612ef0565b91505082604083015295945050505050565b634e487b7160e01b600052601260045260246000fd5b600082612f8357612f83612f5e565b500490565b600082612f9757612f97612f5e565b500690565b634e487b7160e01b600052604160045260246000fd5b808202811582820484141761221957612219612e8a565b634e487b7160e01b600052603160045260246000fd5b602081526000612ff3602083018486612ef0565b949350505050565b60ff818116838216019081111561221957612219612e8a565b60006020828403121561302657600080fd5b612ab682612edf565b600181811c9082168061304357607f821691505b60208210810361306357634e487b7160e01b600052602260045260246000fd5b5091905056fea2646970667358221220b78523b9a324f18545f9e2863a09c5c87408f1aa80f827b79fa4221056d5dae164736f6c63430008180033"
 }

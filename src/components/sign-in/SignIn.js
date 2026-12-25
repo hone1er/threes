@@ -1,276 +1,175 @@
-import Modal from '../Modal';
-import Radios from './Radios';
-import { abi } from '../DiceGame.json';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useHistory, useLocation } from 'react-router-dom';
+import Rules from '../Rules';
+import RoomList from './RoomList';
 import SignInInputs from './SignInInputs';
-import { GameContext } from '../GameProvider';
-import { Address } from '@web3-ui/components';
-import { contractAddress } from '../../constants';
-import { useWallet, useContract } from '@web3-ui/hooks';
-import { SignInDiv } from '../../styledComponents/SignInDiv';
-import React, { useContext, useEffect, useState } from 'react';
+import { useGame } from '../GameProvider';
+import { useWallet } from '../WalletProvider';
+import { Notice, TxStatus } from '../Status';
+import { findUnfinishedGame, getClaimable } from '../../contract';
+import { FAUCET, isContractConfigured } from '../../constants';
+import { formatEth, plural, shortAddress } from '../../format';
+import { Button } from '../../styledComponents/Button';
 import { PrimaryBtn } from '../../styledComponents/PrimaryBtn';
-export default function SignIn() {
-  const {
-    game,
-    sock,
-    roomName,
-    player,
-    loading,
-    setRoomName,
-    setRoomId,
-    etherscan,
-    setPlayer,
-    setLoading,
-    setEtherscan,
-    setClientGame,
-  } = useContext(GameContext);
-  console.log('🚀 ~ file: SignIn.js:28 ~ SignIn ~ player:', player);
-  const { connection, connected, connectWallet, disconnectWallet } = useWallet({
-    connection: {
-      network: 11155111,
-    },
-  });
-  const [contract, isReady] = useContract(contractAddress, abi);
-  const [signed, setSigned] = useState(true);
-  const [roomCreator, setRoomCreator] = useState();
-  const [allCurrentGames, setAllCurrentGames] = useState();
+import { SignInDiv } from '../../styledComponents/SignInDiv';
+import logo from '../../styledComponents/images/threesMain.jpg';
 
-  const room = game.currentRoom;
-  useEffect(() => {
-    if (connected) {
-      setPlayer(connection.ens || connection.userAddress);
-    } else {
-      setPlayer('');
-    }
-  }, [connected, connection, setPlayer]);
+function WalletBar() {
+  const { address, onSepolia, ready, disconnect } = useWallet();
+  const { connectWallet, tx } = useGame();
+  if (!ready) return null;
+  if (!window.ethereum) {
+    return (
+      <a href='https://metamask.io/download/' target='_blank' rel='noopener noreferrer'>
+        Install a wallet to play
+      </a>
+    );
+  }
+  if (!address) {
+    return (
+      <Button onClick={connectWallet} disabled={Boolean(tx)}>
+        Connect wallet
+      </Button>
+    );
+  }
+  return (
+    <>
+      <span title={address}>{shortAddress(address)}</span>
+      {!onSepolia && <Button onClick={connectWallet}>Switch to Sepolia</Button>}
+      <Button onClick={disconnect}>Disconnect</Button>
+    </>
+  );
+}
 
-  const handleJoinRoom = async () => {
-    // password check
-    if (game.password === room) {
-      alert(`Password cannot be the same as the room name`);
-      return;
-    }
+/** Check for an unfinished on-chain game or pending pull-payment withdrawal. */
+function useOnChainState() {
+  const { address, contract } = useWallet();
+  const [state, setState] = useState({ game: null, claimable: '0' });
 
-    // get room id w/ creator of the room public key ??????????????????????
-    try {
-      const joinGameTxn = await contract.joinGame(roomCreator);
-      console.log('Mining...', joinGameTxn.hash);
-      setEtherscan('https://sepolia.etherscan.io/tx/' + joinGameTxn.hash);
-      setLoading(true);
-
-      await joinGameTxn.wait();
-      console.log('Mined -- ', loading, ' ', joinGameTxn.hash);
-      setLoading(false);
-      setRoomName(room);
-      sock.emit('joinRoom', {
-        room: room,
-        player: player,
-        publicStatus: game.public,
-        password: game.password,
-      });
-      localStorage.setItem('player', JSON.stringify(player));
-    } catch (error) {
-      console.log(error);
-    }
+  const refresh = () => {
+    if (!contract) return;
+    Promise.all([
+      findUnfinishedGame(contract, address).catch(() => null),
+      getClaimable(contract, address).catch(() => '0'),
+    ]).then(([game, claimable]) => setState({ game, claimable }));
   };
 
-  async function handleNewRoom() {
-    if (game.password === room) {
-      alert(`Password cannot be the same as the room name`);
-      return;
-    }
-
-    const approveNewGameTxn = await contract.newGame();
-    setLoading(true);
-    console.log('Mining...', approveNewGameTxn.hash);
-    setEtherscan(
-      'https://sepolia.etherscan.io/tx/' + String(approveNewGameTxn.hash)
-    );
-    await approveNewGameTxn.wait();
-    console.log('Mined -- ', !loading, ' ', approveNewGameTxn.hash);
-
-    const setNewGameTxn = await contract.setGame();
-    console.log('Mining...', setNewGameTxn.hash);
-    setEtherscan(
-      'https://sepolia.etherscan.io/tx/' + String(setNewGameTxn.hash)
-    );
-    setSigned(false);
-
-    await setNewGameTxn.wait();
-    console.log('Mined -- ', !loading, ' ', setNewGameTxn.hash);
-    setSigned(true);
-    setLoading(false);
-    setRoomName(room);
-    const roomIdx = await contract.getGameId(player);
-    setRoomId(parseInt(roomIdx));
-    console.log(
-      '🚀 ~ file: SignIn.js:107 ~ handleNewRoom ~ roomIdx:',
-      parseInt(roomIdx)
-    );
-
-    sock.emit('newRoom', {
-      room: room,
-      player: player,
-      publicStatus: game.public,
-      password: game.password,
-      roomId: parseInt(roomIdx),
+  useEffect(() => {
+    setState({ game: null, claimable: '0' });
+    if (!contract) return undefined;
+    let stale = false;
+    Promise.all([
+      findUnfinishedGame(contract, address).catch(() => null),
+      getClaimable(contract, address).catch(() => '0'),
+    ]).then(([game, claimable]) => {
+      if (!stale) setState({ game, claimable });
     });
+    return () => {
+      stale = true;
+    };
+  }, [address, contract]);
 
-    let tempGame = game;
-    tempGame.names.push(player);
-    tempGame.scores.push(0);
-    tempGame.currentRoom = room;
-    tempGame.roomId = parseInt(roomIdx);
-    tempGame.creator = player;
-    localStorage.setItem('player', JSON.stringify(player));
-    setClientGame(tempGame);
+  return { ...state, refresh };
+}
+
+export default function SignIn() {
+  const { room, rooms, tx, createRoom, joinRoom, resumeGame, withdrawClaimable } = useGame();
+  const { game: unfinished, claimable, refresh } = useOnChainState();
+  const history = useHistory();
+  const invited = new URLSearchParams(useLocation().search).get('room');
+  const isBusy = Boolean(tx);
+
+  const thenPlay = (action) => async (details) => {
+    if (await action(details)) history.push('/game');
+  };
+
+  async function handleWithdraw() {
+    if (await withdrawClaimable()) refresh();
   }
 
-  function handleJoinEnter(event) {
-    if (event.keyCode === 13) {
-      // Cancel the default action, if needed
-      event.preventDefault();
-      // Trigger the button element with a click
-      handleJoinRoom();
-    }
-  }
-  function handleNewEnter(event) {
-    if (event.keyCode === 13) {
-      // Cancel the default action, if needed
-      event.preventDefault();
-      // Trigger the button element with a click
-      handleNewRoom();
-    }
-  }
-
-  function openEtherscan() {
-    window.open(etherscan, '_blank');
-  }
-
-  let frontEndRooms = [];
-
-  sock.on('connected', (data) => {
-    if (Object.keys(data).length) {
-      for (const key in data) {
-        const room = data[key];
-        frontEndRooms.push({
-          roomName: room.currentRoom,
-          roomId: room.roomId,
-          creator: room.creator,
-        });
-      }
-    }
-    if (frontEndRooms.length) setAllCurrentGames(frontEndRooms);
-  });
   return (
-    <SignInDiv player={player} room={room}>
-      {!connected ? (
-        <PrimaryBtn
-          onClick={connectWallet}
-          fontSize={'16px'}
-          justifyContent={'center'}
-          alignContent={'center'}
-          style={{ marginBottom: '20px', marginTop: '45%' }}
-        >
-          Connect wallet
-        </PrimaryBtn>
-      ) : (
-        <>
-          <div className='addy-wrap'>
-            <Address value={player} shortened />
-          </div>
-          <PrimaryBtn
-            onClick={disconnectWallet}
-            className='etherscan'
-            style={{ 'margin-bottom': '20px' }}
-          >
-            Disconnect wallet
-          </PrimaryBtn>
-        </>
+    <SignInDiv>
+      <div className='wallet'>
+        <WalletBar />
+      </div>
+      <header>
+        <img src={logo} alt='Threes' />
+        <h1>Roll five dice. Lowest score takes the pot. Threes count as zero.</h1>
+        <Rules label='How to play' />
+      </header>
+
+      <div className='messages'>
+        <Notice />
+        <TxStatus />
+      </div>
+
+      {!isContractConfigured && (
+        <section className='callout'>
+          <p className='warning'>
+            <strong>Smart contract not deployed yet.</strong> Run <code>npm run deploy</code> to
+            deploy <code>DiceGame.sol</code> and save its address to <code>DiceGame.json</code>.
+          </p>
+        </section>
       )}
 
-      {loading ? (
-        signed ? (
-          <PrimaryBtn onClick={openEtherscan} className='etherscan'>
-            Pending...
+      {claimable !== '0' && (
+        <section className='callout'>
+          <p>
+            <strong>You have {formatEth(claimable)} ready to withdraw.</strong>
+          </p>
+          <PrimaryBtn disabled={isBusy} onClick={handleWithdraw}>
+            Withdraw {formatEth(claimable)}
           </PrimaryBtn>
-        ) : (
-          <PrimaryBtn onClick={openEtherscan} className='etherscan'>
-            Creating game...
-          </PrimaryBtn>
+        </section>
+      )}
+
+      {room ? (
+        <section className='callout'>
+          <p>
+            You are still in <strong>{room.name}</strong>.
+          </p>
+          <PrimaryBtn onClick={() => history.push('/game')}>Return to room</PrimaryBtn>
+        </section>
+      ) : (
+        unfinished && (
+          <section className='callout'>
+            <p>
+              <strong>
+                {unfinished.inProgress
+                  ? 'You have an active round in progress.'
+                  : 'You have a bet waiting in a room.'}
+              </strong>{' '}
+              {plural(unfinished.players, 'player')}, {formatEth(unfinished.pot)} in the pot.
+            </p>
+            <PrimaryBtn disabled={isBusy} onClick={() => thenPlay(resumeGame)(unfinished.id)}>
+              Resume game
+            </PrimaryBtn>
+          </section>
         )
-      ) : (
-        <PrimaryBtn onClick={openEtherscan} className='etherscan'>
-          Etherscan
-        </PrimaryBtn>
       )}
-      <SignInInputs
-        game={game}
-        roomName={roomName}
-        player={player}
-        setRoomName={setRoomName}
-        setPlayer={setPlayer}
-        connected={connected}
-        connection={connection}
-        setClientGame={setClientGame}
-        connectWallet={connectWallet}
-        disconnectWallet={disconnectWallet}
-      />
-      <Radios />
-      <div className='gameContainer'>
-        <h1 className='gameHeader'>Current Games</h1>
-        <ul className='gameList'>
-          {allCurrentGames &&
-            allCurrentGames.map((room, idx) => {
-              return (
-                <button
-                  key={room.roomId}
-                  onClick={() => {
-                    setRoomCreator(room.creator);
-                    setRoomName(room.roomName);
-                    setRoomId(parseInt(room.roomId));
-                    setClientGame({
-                      ...game,
-                      currentRoom: room.roomName,
-                      currentRoomId: room.roomId,
-                    });
-                  }}
-                >
-                  <li key={idx} className='gameItem'>
-                    {room.roomName}
-                  </li>
-                </button>
-              );
-            })}
-        </ul>
-      </div>
-      <div className='sign-in-buttons'>
-        <PrimaryBtn
-          onClick={handleJoinRoom}
-          onKeyUp={handleJoinEnter}
-          tabIndex='0'
-        >
-          Join Game
-        </PrimaryBtn>
 
-        <PrimaryBtn
-          onClick={handleNewRoom}
-          onKeyUp={handleNewEnter}
-          tabIndex='0'
-        >
-          New Game
-        </PrimaryBtn>
-        <PrimaryBtn>
-          <Modal class='' />
-        </PrimaryBtn>
+      <div className='columns'>
+        <section aria-labelledby='rooms-heading'>
+          <h2 id='rooms-heading'>Join a room</h2>
+          <RoomList
+            rooms={rooms}
+            invited={invited}
+            onJoin={thenPlay(joinRoom)}
+            disabled={isBusy || !isContractConfigured}
+          />
+        </section>
+        <section aria-labelledby='create-heading'>
+          <h2 id='create-heading'>Create a room</h2>
+          <SignInInputs onCreate={thenPlay(createRoom)} disabled={isBusy || !isContractConfigured} />
+        </section>
       </div>
-      <Link to='/game' id='join' className='sign-in-button'></Link>
-      <Link to='/game' id='new' className='sign-in-button'></Link>
 
-      <div className='disclaimer'>
-        <p>*this game is currently deployed on the sepolia test network</p>
-      </div>
+      <footer>
+        Threes runs on the Sepolia test network. Bets use test ETH, which has no real value.{' '}
+        <a href={FAUCET} target='_blank' rel='noopener noreferrer'>
+          Get free test ETH
+        </a>
+      </footer>
     </SignInDiv>
   );
 }

@@ -1,41 +1,18 @@
-import { GameContext } from "../GameProvider";
-import React, { useContext, useState, useEffect } from "react";
+import React from 'react';
 
-// radio inputs to set room to public or private
-function Radios() {
-  const [publicRoom, setPublicRoom] = useState(true);
-  const [privateRoom, setPrivateRoom] = useState(false);
-  const { game, setClientGame } = useContext(GameContext);
-
-  function handlePublic() {
-    setPublicRoom(!publicRoom);
-    setPrivateRoom(!privateRoom);
-  }
-
-  useEffect(() => {
-    setClientGame({ ...game, public: publicRoom });
-    // eslint-disable-next-line
-  }, [publicRoom]);
-
+/** Choose between a public and a private room. */
+export default function Radios({ isPublic, onChange }) {
   return (
-    <div className="radio-btn-div">
-      <input
-        type="radio"
-        value="public"
-        checked={publicRoom}
-        onChange={handlePublic}
-      />
-      <label>public</label>
-
-      <input
-        type="radio"
-        value="private"
-        checked={privateRoom}
-        onChange={handlePublic}
-      />
-      <label>private</label>
-    </div>
+    <fieldset className='radio-btn-div'>
+      <legend>Who can join</legend>
+      <label>
+        <input type='radio' name='access' checked={isPublic} onChange={() => onChange(true)} />
+        Anyone
+      </label>
+      <label>
+        <input type='radio' name='access' checked={!isPublic} onChange={() => onChange(false)} />
+        Only people with the password
+      </label>
+    </fieldset>
   );
 }
-
-export default Radios;

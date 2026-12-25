@@ -1,45 +1,49 @@
-import React, { useState } from "react";
-function SignInInputs({ game, setClientGame, roomName, setRoomName }) {
-  const [password, setPassword] = useState("");
+import React, { useState } from 'react';
+import Radios from './Radios';
+import { PrimaryBtn } from '../../styledComponents/PrimaryBtn';
 
-  function handleRoom(e) {
-    setClientGame({ ...game, currentRoom: e.target.value });
-    setRoomName(e.target.value);
-  }
-  function handlePassword(e) {
-    setPassword(e.target.value);
-    setClientGame({ ...game, password: e.target.value });
+/** The form for a new room. */
+export default function SignInInputs({ onCreate, disabled }) {
+  const [name, setName] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
+  const [password, setPassword] = useState('');
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    onCreate({ name, isPublic, password: isPublic ? '' : password });
   }
 
   return (
-    <>
-      <label id="bottom-label" className="text-2xl">
-        *required
+    <form onSubmit={handleSubmit}>
+      <label className='field' htmlFor='enter-room'>
+        Room name
+        <input
+          id='enter-room'
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={24}
+          autoComplete='off'
+          required
+        />
       </label>
-
-      <input
-        value={roomName}
-        id="enter-room"
-        onChange={handleRoom}
-        placeholder="Enter room"
-        className="sign-in-input"
-      />
-      {game && !game.public && (
-        <>
-          <label id="password-label">*required</label>
+      <Radios isPublic={isPublic} onChange={setIsPublic} />
+      {!isPublic && (
+        <label className='field' htmlFor='room-password'>
+          Password
           <input
-            type="password"
+            id='room-password'
             value={password}
-            autoComplete="off"
-            id="room-password"
-            onChange={handlePassword}
-            className="sign-in-input"
-            placeholder="Enter password"
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete='off'
+            required
           />
-        </>
+          <small>You will share this with your friends, so do not reuse one of your own.</small>
+        </label>
       )}
-    </>
+      <PrimaryBtn type='submit' disabled={disabled}>
+        Create room
+      </PrimaryBtn>
+      <small>One transaction, which only costs the network fee.</small>
+    </form>
   );
 }
-
-export default SignInInputs;

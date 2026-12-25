@@ -1,236 +1,346 @@
-import React, { useState, createContext, useEffect } from 'react';
-import { contractAddress } from '../constants';
-import socketIOClient from 'socket.io-client';
-import { useContract } from '@web3-ui/hooks';
-import { abi } from './DiceGame.json';
-import swish from '../audio/swish.mp3';
-import '../index.css';
-import { Provider as HookProvider } from '@web3-ui/hooks';
-import {
-  publicStatusError,
-  privateStatusError,
-  roomNameTaken,
-  userNameTaken,
-  wrongPassword,
-  roomDoesNotExist,
-} from '../helperMessages';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import io from 'socket.io-client';
+import { call, enterGame, hostGame } from '../contract';
+import { describeError, GameError } from '../helperMessages';
+import { storage } from '../storage';
+import { useWallet } from './WalletProvider';
+import Modal from './Modal';
+import { Button } from '../styledComponents/Button';
+import { PrimaryBtn } from '../styledComponents/PrimaryBtn';
 
 export const GameContext = createContext();
-const swishSound = new Audio(swish);
-const sock = socketIOClient('http://localhost:8000/');
+export const useGame = () => useContext(GameContext);
 
-export function GameProvider(props) {
-  let index = 0;
-  useEffect(() => {
-    sock.on('joinFailed', (reason) => {
-      switch (reason) {
-        case 'userNameTaken':
-          userNameTaken();
-          break;
-        case 'roomTaken':
-          roomNameTaken();
-          break;
-        case 'roomDoesNotExist':
-          roomDoesNotExist();
-          break;
-        case 'wrongPassword':
-          wrongPassword();
-          break;
-        case 'publicStatusError':
-          publicStatusError();
-          break;
-        case 'privateStatusError':
-          privateStatusError();
-          break;
-        default:
-          break;
-      }
+// In development the page is served by React's own server on another port
+const serverUrl =
+  process.env.REACT_APP_SERVER_URL ||
+  (process.env.NODE_ENV === 'production'
+    ? window.location.origin
+    : `http://${window.location.hostname}:8000`);
+
+const sock = io(serverUrl);
+
+/** Ask the server for something. Rejects with a GameError when it says no. */
+function request(event, payload = {}) {
+  if (!sock.connected) return Promise.reject(new GameError('offline'));
+  return new Promise((resolve, reject) => {
+    sock.timeout(45000).emit(event, payload, (timedOut, reply) => {
+      if (timedOut) reject(new GameError('offline'));
+      else if (!reply.ok) reject(new GameError(reply.reason));
+      else resolve(reply);
     });
+  });
+}
 
-    sock.on('joinSuccess', (reason) => {
-      let response = reason['join'] || 'create';
-      switch (response) {
-        case reason['join']:
-          document.getElementById('join').click();
-          // chat room index
-          index = reason['join'];
-          break;
-        case 'create':
-          document.getElementById('new').click();
-          break;
-        default:
-          break;
-      }
-      localStorage.setItem(
-        'currentRoom',
-        JSON.stringify({ roomName, playerName: player })
-      );
-      return;
-    });
+const noop = () => {};
 
-    // Attempt to reconnect to the saved room on component mount
-    const savedRoom = JSON.parse(localStorage.getItem('currentRoom'));
-    if (savedRoom) {
-      console.log(
-        '🚀 ~ file: GameProvider.js:78 ~ useEffect ~ savedRoom:',
-        savedRoom
-      );
-      sock.emit('rejoinRoom', savedRoom);
-    }
+export function GameProvider({ children }) {
+  const wallet = useWallet();
+  const [online, setOnline] = useState(sock.connected);
+  const [checked, setChecked] = useState(false); // have we looked for a saved session yet?
+  const [player, setPlayer] = useState(null); // the address this browser is signed in as
+  const [rooms, setRooms] = useState(null);
+  const [room, setRoom] = useState(null);
+  const [chat, setChat] = useState([]);
+  const [tx, setTx] = useState(null); // the wallet step in progress
+  const [notice, setNotice] = useState(null);
+  const [question, setQuestion] = useState(null);
+  const busy = useRef(false);
+  const signedInAs = useRef(null);
 
-    sock.on('ping', function (data) {
-      sock.emit('pong', { beat: 1 });
-    });
-    return () => {
-      sock.disconnect();
-    };
+  const signedIn = useCallback((address) => {
+    signedInAs.current = address;
+    setPlayer(address);
   }, []);
-  const [bet, setBet] = useState(0);
-  const [roomId, setRoomId] = useState();
-  const [paid, setPaid] = useState(false);
-  const [player, setPlayer] = useState('');
-  const [status, setStatus] = useState('');
-  const [roomName, setRoomName] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [betPlaced, setBetPlaced] = useState(false);
-  const [clientScore, setClientScore] = useState(null);
-  const [etherscan, setEtherscan] = useState('https://sepolia.etherscan.io/');
-  const [game, setClientGame] = useState({
-    creator: '',
-    currentPlayer: 0,
-    playerTurns: 5,
-    diceValues: Array(5).fill(5),
-    dieVisable: Array(5).fill(true),
-    names: [],
-    scores: [],
-    chat: [],
-    currentRoom: '',
-    currentRoomId: 0,
-    password: '',
-    rollDisabled: false,
-    rolling: false,
-    diceDisabled: true,
-    gameOver: false,
-    public: true,
-  });
-  const [contract] = useContract(contractAddress, abi);
 
-  function handleScore(playerid, value, die) {
-    swishSound.play();
-    const tempGame = game;
-    if (value !== 3) {
-      tempGame.scores[playerid] += value;
-    }
-    tempGame.dieVisable[die] = false;
-    tempGame.playerTurns -= 1;
-
-    let gameStats = {
-      ...game,
-      scores: tempGame.scores,
-      dieVisable: tempGame.dieVisable,
-      playerTurns: tempGame.playerTurns,
-      rollDisabled: false,
-    };
-    setClientGame(gameStats);
-    sock.emit('setGame', gameStats);
-  }
-
-  function handleReset() {
-    if (game.gameOver) {
-      const elements = document.getElementsByClassName('dice');
-      for (let i = 0; i < elements.length; i++) {
-        document.getElementsByClassName('dice')[i].style.display = 'unset';
-      }
-      const newGame = {
-        ...game,
-        currentPlayer: 0,
-        playerTurns: 5,
-        diceValues: Array(5).fill(5),
-        dieVisable: Array(5).fill(true),
-        scores: Array(game.names.length).fill(0),
-        rollDisabled: false,
-        diceDisabled: true,
-        gameOver: false,
-        public: true,
-      };
-      setPaid(false);
-      setBetPlaced(false);
-      setBet(0);
-      setClientGame(newGame);
-      sock.emit('setGame', newGame);
-    }
-  }
-
-  // handles the switching of players when playerTurns run out
   useEffect(() => {
-    const tempGame = game;
-    if (clientScore !== null) return;
-    if (game.playerTurns <= 0 && game.currentPlayer < game.names.length) {
-      tempGame.currentPlayer = tempGame.currentPlayer + 1;
-      tempGame.playerTurns = 5;
-      tempGame.dieVisable = Array(5).fill(true);
-      tempGame.diceDisabled = true;
+    const listeners = {
+      connect: () => setOnline(true),
+      disconnect: () => {
+        signedInAs.current = null;
+        setOnline(false);
+      },
+      rooms: setRooms,
+      room: setRoom,
+      chat: setChat,
+      left: () => setRoom(null),
+    };
+    Object.entries(listeners).forEach(([event, fn]) => sock.on(event, fn));
+    setOnline(sock.connected);
+    return () => Object.entries(listeners).forEach(([event, fn]) => sock.off(event, fn));
+  }, []);
 
-      let gameObj = {
-        ...game,
-        currentPlayer: tempGame.currentPlayer,
-        currentRoom: tempGame.currentRoom,
-        diceDisabled: tempGame.diceDisabled,
-        dieVisable: tempGame.dieVisable,
-        gameOver: game.currentPlayer === game.names.length,
-        rollDisabled: game.currentPlayer === game.names.length,
-      };
-      setClientGame(gameObj);
-      if (game.names[game.currentPlayer] === player) {
-        setBetPlaced(false);
+  /** Sign in with the saved session for this address. Resolves to false if there is none. */
+  const restore = useCallback(
+    async (address) => {
+      const token = address && storage.get(`session:${address}`);
+      if (!token) return false;
+      try {
+        const reply = await request('login:resume', { token });
+        signedIn(reply.address);
+        setRoom(reply.room);
+        return true;
+      } catch (error) {
+        if (error.code === 'signedOut') storage.remove(`session:${address}`);
+        return false;
       }
-      sock.emit('setGame', gameObj);
-    } else {
-      return;
-    }
-    // eslint-disable-next-line
-  }, [clientScore]);
+    },
+    [signedIn]
+  );
 
-  sock.on('setGame', (data) => {
-    setClientGame(data);
-    setClientScore(null);
-  });
+  // Pick the session up again after a refresh, a dropped connection or an account change
+  useEffect(() => {
+    if (!online || !wallet.ready) return;
+    const update = async () => {
+      if (signedInAs.current !== wallet.address) {
+        if (signedInAs.current) {
+          signedIn(null);
+          await request('logout').catch(noop);
+        }
+        if (!(await restore(wallet.address)) && !signedInAs.current) {
+          setPlayer(null);
+          setRoom(null);
+        }
+      }
+      setChecked(true);
+    };
+    update();
+  }, [online, wallet.address, wallet.ready, signedIn, restore]);
+
+  /** Connect the wallet, move to Sepolia and sign in, skipping what is already done. */
+  async function getReady() {
+    setTx({ title: 'Connecting your wallet', stage: 'wallet' });
+    const { address, contract } = await wallet.connect();
+    if (signedInAs.current !== address && !(await restore(address))) {
+      setTx({ title: 'Signing in. This is free and sends nothing', stage: 'wallet' });
+      const { message } = await request('login:start');
+      const signature = await contract.signer.signMessage(message);
+      const reply = await request('login:finish', { signature });
+      storage.set(`session:${address}`, reply.token);
+      signedIn(reply.address);
+    }
+    return { address, contract };
+  }
+
+  /** Send a transaction and wait until it is mined. */
+  async function send(title, makeTx, progress) {
+    setTx({ title, stage: 'wallet', ...progress });
+    const sent = await makeTx();
+    setTx({ title, stage: 'mining', hash: sent.hash, ...progress });
+    try {
+      return await sent.wait();
+    } catch (error) {
+      // Sped up in the wallet: same transaction, new hash
+      if (error.code === 'TRANSACTION_REPLACED' && !error.cancelled) return error.receipt;
+      throw error;
+    }
+  }
+
+  /** Run one wallet flow at a time. Resolves to true if it finished. */
+  async function run(flow) {
+    if (busy.current) return false;
+    busy.current = true;
+    setNotice(null);
+    try {
+      return (await flow()) !== false;
+    } catch (error) {
+      const text = describeError(error);
+      if (text === describeError({})) console.error(error); // unexpected, so keep the details
+      setNotice(text);
+      return false;
+    } finally {
+      busy.current = false;
+      setTx(null);
+    }
+  }
+
+  const ask = (content) => new Promise((resolve) => setQuestion({ ...content, resolve }));
+  const answer = (value) => {
+    question.resolve(value);
+    setQuestion(null);
+  };
+
+  const createRoom = ({ name, isPublic, password }) =>
+    run(async () => {
+      const { address, contract } = await getReady();
+      await request('room:reserve', { name, isPublic, password });
+      const roomId = await hostGame(contract, address, (makeTx, progress) =>
+        send('Creating your game', makeTx, progress)
+      );
+      setTx({ title: 'Opening the room', stage: 'syncing' });
+      const reply = await request('room:create', { name, isPublic, password, roomId });
+      setRoom(reply.room);
+      return true;
+    });
+
+  const joinRoom = ({ name, password }) =>
+    run(async () => {
+      const { address, contract } = await getReady();
+      // Ask the server first, so nobody pays gas to be told the password is wrong
+      const { roomId } = await request('room:check', { name, password });
+      await enterGame(contract, address, roomId, (makeTx, progress) =>
+        send('Joining the game', makeTx, progress)
+      );
+      setTx({ title: 'Opening the room', stage: 'syncing' });
+      const reply = await request('room:join', { name, password });
+      setRoom(reply.room);
+      return true;
+    });
+
+  const resumeGame = (roomId) =>
+    run(async () => {
+      await getReady();
+      setTx({ title: 'Opening the room', stage: 'syncing' });
+      const reply = await request('room:resume', { roomId });
+      setRoom(reply.room);
+      return true;
+    });
+
+  /** Send a transaction for the current room and wait for everyone to see it. */
+  const sendInRoom = (kind, title, makeTx, { sync = true } = {}) =>
+    run(async () => {
+      const { address, contract } = await wallet.connect();
+      if (address !== signedInAs.current) throw new GameError('wrongWallet');
+      request('game:pending', { kind }).catch(noop);
+      try {
+        const receipt = await send(title, () => makeTx(contract));
+        if (sync) {
+          setTx({ title, stage: 'syncing' });
+          await request('game:sync', { block: receipt.blockNumber });
+        }
+      } finally {
+        request('game:pending', { kind: null }).catch(noop);
+      }
+      return true;
+    });
+
+  const leaveRoom = async ({ onChain = false } = {}) => {
+    if (onChain && room && room.phase === 'betting') {
+      const ok = await sendInRoom('leave', 'Leaving the game', (contract) =>
+        call(contract, 'leaveGame', [room.roomId])
+      );
+      if (!ok) return false;
+    }
+    await request('room:leave').catch(noop);
+    setRoom(null);
+    setChat([]);
+    return true;
+  };
+
+  const placeBet = (wei) =>
+    sendInRoom('bet', 'Placing your bet', (contract) =>
+      call(contract, 'placeBet', [room.roomId], { value: wei })
+    );
+
+  const cancelBet = () =>
+    sendInRoom('cancel', 'Cancelling your bet', (contract) =>
+      call(contract, 'cancelBet', [room.roomId])
+    );
+
+  const kickPlayer = (targetAddress) =>
+    sendInRoom('kick', 'Removing player', (contract) =>
+      call(contract, 'kickPlayer', [room.roomId, targetAddress])
+    );
+
+  const payOut = () =>
+    run(async () => {
+      const { address, contract } = await wallet.connect();
+      if (address !== signedInAs.current) throw new GameError('wrongWallet');
+      let s = room && room.settlement;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (!s || s.deadline <= nowSec + 60) {
+        setTx({ title: 'Preparing payout', stage: 'syncing' });
+        const reply = await request('game:settlement');
+        s = reply.settlement;
+      }
+      request('game:pending', { kind: 'payout' }).catch(noop);
+      try {
+        const receipt = await send('Paying out the pot', () =>
+          call(contract, 'settleRound', [s.gameId, s.round, s.scores, s.deadline, s.signature])
+        );
+        setTx({ title: 'Paying out the pot', stage: 'syncing' });
+        await request('game:sync', { block: receipt.blockNumber });
+      } finally {
+        request('game:pending', { kind: null }).catch(noop);
+      }
+      return true;
+    });
+
+  const claimTimeoutRefund = () =>
+    sendInRoom('refund', 'Claiming timeout refund', (contract) =>
+      call(contract, 'claimTimeoutRefund', [room.roomId])
+    );
+
+  const withdrawClaimable = () =>
+    run(async () => {
+      const { contract } = await wallet.connect();
+      await send('Withdrawing your ETH', () => call(contract, 'withdraw'));
+      return true;
+    });
+
+  const roll = async (keep) => {
+    setNotice(null);
+    try {
+      await request('game:roll', { keep });
+    } catch (error) {
+      setNotice(describeError(error));
+    }
+  };
+
+  const sendMessage = async (message) => {
+    try {
+      await request('chat:send', message);
+      return true;
+    } catch (error) {
+      setNotice(describeError(error));
+      return false;
+    }
+  };
+
+  const connectWallet = () =>
+    run(() => {
+      setTx({ title: 'Connecting your wallet', stage: 'wallet' });
+      return wallet.connect();
+    });
 
   return (
-    <HookProvider network={11155111} rpcUrl='https://rpc.sepolia.org/'>
-      <GameContext.Provider
-        value={{
-          setEtherscan,
-          setLoading,
-          setRoomId,
-          betPlaced,
-          setStatus,
-          etherscan,
-          setPlayer,
-          roomName,
-          contract,
-          loading,
-          setPaid,
-          roomId,
-          player,
-          status,
-          setBet,
-          index,
-          sock,
-          paid,
-          game,
-          bet,
-          setClientScore,
-          setRoomName,
-          clientScore,
-          handleScore,
-          handleReset,
-          setBetPlaced,
-          setClientGame,
-        }}
-      >
-        {props.children}
-      </GameContext.Provider>
-    </HookProvider>
+    <GameContext.Provider
+      value={{
+        online,
+        checked,
+        player,
+        rooms,
+        room,
+        chat,
+        tx,
+        notice,
+        setNotice,
+        ask,
+        connectWallet,
+        createRoom,
+        joinRoom,
+        resumeGame,
+        leaveRoom,
+        placeBet,
+        cancelBet,
+        kickPlayer,
+        payOut,
+        claimTimeoutRefund,
+        withdrawClaimable,
+        roll,
+        sendMessage,
+      }}
+    >
+      {children}
+      {question && (
+        <Modal title={question.title} onClose={() => answer(false)}>
+          <p>{question.body}</p>
+          <div className='modal-actions'>
+            <PrimaryBtn onClick={() => answer(false)}>{question.no}</PrimaryBtn>
+            <Button onClick={() => answer(true)}>{question.yes}</Button>
+          </div>
+        </Modal>
+      )}
+    </GameContext.Provider>
   );
 }

@@ -1,44 +1,37 @@
 import styled from "styled-components";
 
-export const Button = styled.button`
-  font-size: 1.25rem;
-  text-transform: capitalize;
+// Without a type, a button inside a form submits it
+export const Button = styled.button.attrs(({ type }) => ({
+  type: type || "button",
+}))`
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  border-radius: 8px;
-  min-width: 200px;
-  min-height: 2.5rem;
-  margin: 10px;
-  color: ${(props) =>
-    props.reset === true
-      ? "#ff7070;"
-      : props.disabled
-      ? "#ff7070;"
-      : "#e4fa66"};
-  background: ${(props) =>
-    props.disabled ? " 	#444" : props.reset ? "#222" : "#222"};
-  border: none;
-  max-width: 130px;
-  align-self: center;
-  &:hover {
-    background: ${(props) =>
-      props.disabled ? " 	#444" : props.reset ? "#111" : "#111"};
+  svg {
+    width: 20px;
+    height: 20px;
   }
-  &:focus {
-    outline: none !important;
-    -webkit-outline: none !important;
-    -moz-outline: none !important;
-    -ms-outline: none !important;
-    -o-outline: none !important;
-    /* Use a border to apply the outline */
-    border: 1px solid rgba(0, 0, 0, 0);
+  &:hover:not(:disabled) {
+    background: var(--lime);
   }
-
-  @media (max-media: 800px) {
-    &:hover {
-    }
+  &:active:not(:disabled) {
+    transform: translateY(1px);
   }
-
-  @media (max-width: 500px) {
-    font-size: 1.25rem;
+  &:disabled {
+    border-color: var(--line);
+    background: var(--shade);
+    color: var(--muted);
+    cursor: not-allowed;
   }
 `;

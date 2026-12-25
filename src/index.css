@@ -2,17 +2,72 @@
 @tailwind components;
 @tailwind utilities;
 
-#root {
+/* Colors picked from the logo */
+:root {
+  --ink: #222;
+  --muted: #5e5b56;
+  --line: #dcd9d2;
+  --paper: #fff;
+  --shade: #f4f3ef;
+  --lime: #e4fa66;
+  --lime-pale: #fbffe6;
+  --coral: #ff7070;
+  --coral-pale: #ffeceb;
+  --coral-ink: #a82525;
+  --radius: 10px;
 }
+
 body {
   margin: 0;
+  background: var(--paper);
+  color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
     Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
-    monospace;
+:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
+a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+input:not([type="radio"]) {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  /* iOS zooms in on anything smaller */
+  font-size: 1rem;
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,85 +1,78 @@
 import styled from "styled-components";
 
 export const DieDiv = styled.button`
-  position: relative;
-  left: ${(props) => props.diePosition};
-  top: 15px;
-  transition: left 1s;
-  width: 6rem;
-  height: 6rem;
-  border: none;
-  img {
-    width: 6rem;
-  }
-  cursor: pointer;
-  background: #f8f8f8;
-  color: #444;
-  margin: 10px;
-  padding: 0 !important;
-  zoom: 1; /* IE */
-  -moz-transform: scale(1); /* Firefox */
-  -moz-transform-origin: 0 0;
-  -o-transform: scale(1); /* Opera */
-  -o-transform-origin: 0 0;
-  -webkit-transform: scale(1); /* Safari And Chrome */
-  -webkit-transform-origin: 0 0;
-  transform: scale(1); /* Standard Property */
-  transform-origin: 0 0; /* Standard Property */
+  flex: 0 1 108px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 16px;
+  color: var(--ink);
+  transition: transform 0.15s;
 
-  &:hover {
-    zoom: 1.00001; /* IE */
-    -moz-transform: scale(1.025); /* Firefox */
-    -moz-transform-origin: 0 0;
-    -o-transform: scale(1.025); /* Opera */
-    -o-transform-origin: 0 0;
-    -webkit-transform: scale(1.025); /* Safari And Chrome */
-    -webkit-transform-origin: 0 0;
-    transform: scale(1.025); /* Standard Property */
-    transform-origin: 0 0; /* Standard Property */
+  svg {
+    display: block;
+    width: 100%;
   }
-  &:focus {
-    outline: none !important;
-    -webkit-outline: none !important;
-    -moz-outline: none !important;
-    -ms-outline: none !important;
-    -o-outline: none !important;
-    /* Use a border to apply the outline */
-    border: 1px solid rgba(0, 0, 0, 0);
+  rect {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 6;
+  }
+  circle {
+    fill: var(--ink);
+  }
+  .caption {
+    display: block;
+    height: 1.5rem;
+    margin-top: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
   }
 
-  &.rolling:nth-child(odd) {
-    animation: rolling 0.25s 2;
+  &.live svg {
+    animation: tumble 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
-  &.rolling:nth-child(even) {
-    animation: reverse-rolling 0.25s 2;
+  &.live:nth-child(even) svg {
+    animation-name: tumble-back;
+  }
+  &.live:not(:disabled):hover {
+    transform: translateY(-4px);
+  }
+  &.selected {
+    transform: translateY(-8px);
+    rect {
+      fill: var(--lime);
+    }
+  }
+  &.kept {
+    rect {
+      fill: var(--shade);
+      stroke: #aaa69c;
+    }
+    circle {
+      fill: #8a867d;
+    }
+    .caption {
+      color: var(--muted);
+      font-weight: 400;
+    }
+  }
+  &.blank rect {
+    stroke-dasharray: 10 9;
+    fill: transparent;
+  }
+  &:disabled {
+    cursor: default;
   }
 
-  @keyframes rolling {
+  @keyframes tumble {
     from {
-      transform-origin: 40% 55%;
-      transform: rotate(0deg);
-    }
-    to {
-      transform-origin: 55% 40%;
-      transform: rotate(360deg);
+      transform: translateY(-30px) rotate(-360deg);
     }
   }
-  @keyframes reverse-rolling {
+  @keyframes tumble-back {
     from {
-      transform-origin: 40% 55%;
-      transform: rotate(0deg);
-    }
-    to {
-      transform-origin: 55% 40%;
-      transform: rotate(-360deg);
-    }
-  }
-
-  @media (max-width: 800px) {
-    width: 3.75rem;
-    height: 3.75rem;
-    img {
-      width: 3.75rem;
+      transform: translateY(-46px) rotate(300deg);
     }
   }
 `;

@@ -1,217 +1,105 @@
-import Sound from "./Sound";
-import GiphyModal from "./GiphyModal";
-import { MdSend } from "react-icons/md";
-import { GoMute, GoUnmute } from "react-icons/go";
-import { ChatDiv } from "../styledComponents/ChatDiv";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useEffect, useRef, useState } from 'react';
+import { MdClose, MdSend } from 'react-icons/md';
+import GiphyModal from './GiphyModal';
+import { playSound } from './Sound';
+import { ChatDiv } from '../styledComponents/ChatDiv';
+import { PrimaryBtn } from '../styledComponents/PrimaryBtn';
+import { ColorDot } from '../styledComponents/ColorDot';
+import { shortAddress } from '../format';
 
-export default function Chat({
-  sock,
-  connection,
-  gifs = false,
-  sound = false,
-  index,
-}) {
-  const [chat, setChat] = useState([]);
-  const [gif, setGif] = useState(undefined);
-  const [message, setMessage] = useState("");
-  const [chatSound, setChatSound] = useState(true);
-  const [displayAddress, setDisplayAddress] = useState();
-  const chatBottom = useCallback(
-    (node) => {
-      if (node !== null) {
-        node.scrollTop = node.getBoundingClientRect().height + 100000000;
-      }
-    },
-    // eslint-disable-next-line
-    [chat, message]
+function Gif({ gif }) {
+  return (
+    <div className='gif'>
+      <iframe title={gif.title} src={`https://giphy.com/embed/${gif.id}`} frameBorder='0' />
+      <a href={`https://giphy.com/gifs/${gif.id}`} target='_blank' rel='noopener noreferrer'>
+        via GIPHY
+      </a>
+    </div>
   );
+}
 
-  function handleSound() {
-    setChatSound(!chatSound);
-  }
+export default function Chat({ chat, player, onSend }) {
+  const [text, setText] = useState('');
+  const [gif, setGif] = useState(null);
+  const list = useRef(null);
+  const atBottom = useRef(true);
+  const lastSeen = useRef(chat.length ? chat[chat.length - 1].id : 0);
 
-  function handleChange(e) {
-    setMessage(e.target.value);
-  }
-
-  function handleEnterKey(event) {
-    if (event.keyCode === 13) {
-      // Cancel the default action, if needed
-      event.preventDefault();
-      // Trigger the button element with a click
-      document.getElementById("chat-btn").click();
-    }
-  }
-  function closePreview() {
-    if (gif) {
-      const preview = document.getElementById("gif-preview");
-      while (preview.childNodes.length > 0) {
-        preview.removeChild(preview.childNodes[0]);
-      }
-      setGif(undefined);
-    }
-    return;
-  }
-
-  function sendMessage() {
-    const messageHolder = gif
-      ? {
-          message: message,
-          title: gif.title,
-          embed_url: gif.embed_url,
-          url: gif.url,
-        }
-      : { message: message };
-
-    sock && sock.emit("sendMessage", [displayAddress, messageHolder]);
-    setMessage("");
-    let tempChat = chat;
-    tempChat.push([displayAddress, messageHolder]);
-    setChat(tempChat);
-    closePreview();
-  }
-
-  let gifPreviewElement;
-  if (gif) {
-    gifPreviewElement = (
-      <div id="gif-preview">
-        <span className="gif-close" onClick={closePreview}>
-          &times;
-        </span>
-        <div className="inner-preview">
-          <iframe
-            title={gif.title}
-            src={gif.embed_url}
-            width="240"
-            height="180"
-            frameBorder="0"
-            className="giphy-embed"
-          ></iframe>
-          <p>
-            <a href={gif.url}>via GIPHY</a>
-          </p>
-        </div>
-      </div>
-    );
-  }
-
+  // Follow new messages, but do not pull someone away from older ones
   useEffect(() => {
-    const playerName = connection?.userAddress
-      ? connection.ens || connection.userAddress
-      : "";
-    // eslint-disable-next-line
-    if (
-      playerName.includes(".eth") ||
-      playerName === "" ||
-      playerName === "Not connected"
-    ) {
-      setDisplayAddress(playerName);
-    } else {
-      setDisplayAddress(
-        `${playerName.substring(0, 4)}...${playerName.substring(
-          playerName.length - 4
-        )}`.toLowerCase()
-      );
+    if (atBottom.current) list.current.scrollTop = list.current.scrollHeight;
+    const latest = chat[chat.length - 1];
+    if (!latest || latest.id <= lastSeen.current) return;
+    lastSeen.current = latest.id;
+    if (latest.from && latest.from !== player) playSound('message');
+  }, [chat, player]);
+
+  function handleScroll() {
+    const { scrollTop, scrollHeight, clientHeight } = list.current;
+    atBottom.current = scrollHeight - scrollTop - clientHeight < 40;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (!text.trim() && !gif) return;
+    atBottom.current = true;
+    if (await onSend({ text, gif })) {
+      setText('');
+      setGif(null);
     }
+  }
 
-    // eslint-disable-next-line
-  }, [chat, connection.ens]);
-
-  sock &&
-    sock.on("receiveMessage", (chat) => {
-      console.log("RECIEVED: ", chat);
-      setChat(chat);
-    });
+  const nameOf = (address) => (address === player ? 'You' : shortAddress(address));
 
   return (
-    <ChatDiv className="chat-area">
-      <h1>chat</h1>
-      <ul ref={chatBottom} id="chatRoom">
-        {chat &&
-          chat
-            .map((message, idx) => {
-              let address = message ? message[0] : undefined;
-              let messageData = message ? message[1] : undefined;
-
-              if (message)
-                return (
-                  <li key={idx}>
-                    {idx === 0 ? (
-                      <p
-                        className={
-                          address === displayAddress ? "user" : "otherPlayer"
-                        }
-                      >
-                        {address}
-                      </p>
-                    ) : chat[idx][0] === chat[idx - 1][0] ? null : (
-                      <p
-                        className={
-                          address === displayAddress ? "user" : "otherPlayer"
-                        }
-                      >
-                        {address}
-                      </p>
-                    )}
-
-                    <p
-                      className={
-                        address === displayAddress ? "message" : "otherMessage"
-                      }
-                    >
-                      {messageData.message}
-
-                      {messageData?.title && (
-                        <>
-                          <br />
-                          <iframe
-                            title={messageData.title}
-                            src={messageData.embed_url}
-                            width="262"
-                            height="198"
-                            frameBorder="0"
-                            className="giphy-embed"
-                          ></iframe>
-                          <a href={messageData.url}>via GIPHY</a>
-                        </>
-                      )}
-                    </p>
-                  </li>
-                );
-              return null;
-            })
-            .slice(index >= chat.length ? 0 : index)}
+    <ChatDiv className='chat-area' aria-labelledby='chat-heading'>
+      <h2 id='chat-heading'>Chat</h2>
+      <ul ref={list} onScroll={handleScroll} aria-live='polite'>
+        {chat.map((message, i) => {
+          if (!message.from) {
+            return (
+              <li key={message.id} className='event'>
+                {nameOf(message.about)} {message.text}
+              </li>
+            );
+          }
+          const isMine = message.from === player;
+          const isFirst = i === 0 || chat[i - 1].from !== message.from;
+          return (
+            <li key={message.id} className={isMine ? 'mine' : 'theirs'}>
+              {isFirst && !isMine && (
+                <p className='from'>
+                  <ColorDot $address={message.from} /> {nameOf(message.from)}
+                </p>
+              )}
+              {message.text && <p className='bubble'>{message.text}</p>}
+              {message.gif && <Gif gif={message.gif} />}
+            </li>
+          );
+        })}
       </ul>
-      <div id="chat-input-div">
-        {gif ? gifPreviewElement : null}
-        <div id="gif-preview"></div>
-        <div id="input-div">
-          <input
-            id="chat-input"
-            value={message}
-            onChange={handleChange}
-            placeholder="Enter message"
-            onKeyUp={handleEnterKey}
-          ></input>
-          <button
-            id="chat-btn"
-            disabled={message.length === 0 && gif === undefined}
-            onClick={sendMessage}
-          >
-            <MdSend />
+      {gif && (
+        <div className='preview'>
+          <Gif gif={gif} />
+          <button type='button' onClick={() => setGif(null)} aria-label='Remove GIF'>
+            <MdClose />
           </button>
         </div>
-        <div className="buttonWrapper">
-          {gifs && <GiphyModal className="giphy-modal" setGif={setGif} />}
-          {sound && (
-            <button id="chat-mute" onClick={handleSound}>
-              {chatSound ? <GoUnmute /> : <GoMute />}
-            </button>
-          )}
-        </div>
-      </div>
-      {sound && <Sound chat={chat} chatSound={chatSound} />}
+      )}
+      <form onSubmit={handleSubmit}>
+        <input
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          aria-label='Message'
+          placeholder='Say something'
+          maxLength={500}
+          autoComplete='off'
+        />
+        <GiphyModal setGif={setGif} />
+        <PrimaryBtn type='submit' disabled={!text.trim() && !gif} aria-label='Send'>
+          <MdSend />
+        </PrimaryBtn>
+      </form>
     </ChatDiv>
   );
 }

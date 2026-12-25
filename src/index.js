@@ -1,19 +1,24 @@
 import React from "react";
 import ReactDOM from "react-dom";
 import "./index.css";
-import "./App.css";
 import App from "./App";
 import * as serviceWorker from "./serviceWorker";
 import { GameProvider } from "./components/GameProvider";
-import { BrowserRouter as Router, Route } from "react-router-dom";
+import { WalletProvider } from "./components/WalletProvider";
+import { BrowserRouter as Router, Redirect, Route, Switch } from "react-router-dom";
 import SignIn from "./components/sign-in/SignIn";
 ReactDOM.render(
   <React.StrictMode>
     <Router>
-      <GameProvider>
-        <Route exact path="/" component={SignIn} />
-        <Route path="/game" component={App} />
-      </GameProvider>
+      <WalletProvider>
+        <GameProvider>
+          <Switch>
+            <Route exact path="/" component={SignIn} />
+            <Route path="/game" component={App} />
+            <Redirect to="/" />
+          </Switch>
+        </GameProvider>
+      </WalletProvider>
     </Router>
   </React.StrictMode>,
   document.getElementById("root")

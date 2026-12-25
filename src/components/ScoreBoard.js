@@ -1,28 +1,22 @@
-import React from "react";
-import { ScoreBoardDiv } from "../styledComponents/ScoreBoardDiv";
-import Player from "./Player";
+import React from 'react';
+import { ScoreBoardDiv } from '../styledComponents/ScoreBoardDiv';
+import Player from './Player';
+import { formatEth } from '../format';
 
-export function ScoreBoard({ game, player }) {
+export function ScoreBoard({ room, player }) {
   return (
-    <ScoreBoardDiv className="scoreboard-area">
-      <div className="score-header-container">
-        <h1 className="scoreboard-header">Players</h1>
+    <ScoreBoardDiv className='scoreboard-area' aria-labelledby='players-heading'>
+      <div className='heading'>
+        <h2 id='players-heading'>Players</h2>
+        <p>
+          Pot <strong>{formatEth(room.pot)}</strong>
+        </p>
       </div>
-      {game.names.map((name, index) => {
-        return (
-          <Player
-            key={index + name}
-            playerNumber={index}
-            player={name === player ? "true" : null}
-            current={
-              game.names.indexOf(name) === game.currentPlayer
-                ? "current"
-                : "not-current"
-            }
-            game={game}
-          />
-        );
-      })}
+      <ul>
+        {room.players.map((seat) => (
+          <Player key={seat.address} player={seat} room={room} isMe={seat.address === player} />
+        ))}
+      </ul>
     </ScoreBoardDiv>
   );
 }

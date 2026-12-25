@@ -1,5 +1,7 @@
 Modal example:
 
 ```js
-<Modal />
+<Modal title="Hello" onClose={() => {}}>
+  Anything
+</Modal>
 ```

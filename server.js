@@ -1,266 +1,520 @@
+const http = require('http');
+const path = require('path');
 const express = require('express');
-const socketio = require('socket.io');
-const { path } = require('express/lib/application');
+const { Server } = require('socket.io');
+const { CHAIN_ID, CONTRACT_ADDRESS, readGame, readConfig } = require('./server/chain');
+const { Room, GameError, BETS_PENDING, CLOSED } = require('./server/rooms');
+const { newChallenge, signerOf, createToken, readToken } = require('./server/auth');
+const { loadRefereeWallet, signSettlement } = require('./server/referee');
+
+const PORT = process.env.PORT || 8000;
+const BUILD = path.join(__dirname, 'build');
+const POLL_MS = Number(process.env.POLL_MS || 5000);
+const AWAY_GRACE_MS = Number(process.env.AWAY_GRACE_MS || 20 * 1000);
+const TURN_TIMEOUT_MS = Number(process.env.TURN_TIMEOUT_MS || 90 * 1000);
+const SETTLEMENT_TTL_SEC = 30 * 60;
+const RESERVATION_MS = 5 * 60 * 1000;
+const EMPTY_ROOM_MS = 10 * 60 * 1000;
+const PENDING_KINDS = ['bet', 'cancel', 'leave', 'kick', 'payout', 'refund'];
+
+const refereeWallet = loadRefereeWallet();
+let chainConfig = null;
+
+if (!refereeWallet) {
+  console.warn(
+    'WARNING: REFEREE_PRIVATE_KEY is not set. Rounds can be played, but settlements cannot be signed.'
+  );
+}
+
+async function ensureChainConfig() {
+  if (chainConfig) return chainConfig;
+  if (!CONTRACT_ADDRESS) return null;
+  try {
+    chainConfig = await readConfig();
+    if (refereeWallet) {
+      const matches =
+        refereeWallet.address.toLowerCase() === chainConfig.referee.toLowerCase();
+      if (!matches) {
+        console.error(
+          `REFEREE MISMATCH: server wallet is ${refereeWallet.address}, contract expects ${chainConfig.referee}`
+        );
+      }
+    }
+    return chainConfig;
+  } catch (error) {
+    console.error('Could not read contract config:', error.message);
+    return null;
+  }
+}
+
+function currentRefereeStatus(config) {
+  if (!refereeWallet) return 'missing';
+  if (config && config.referee.toLowerCase() !== refereeWallet.address.toLowerCase()) {
+    return 'mismatch';
+  }
+  return 'ready';
+}
+
+async function ensureSettlement(room, { forceRefresh = false } = {}) {
+  if (room.phase !== 'payout') return null;
+  const config = await ensureChainConfig();
+  room.refereeStatus = currentRefereeStatus(config);
+  if (room.refereeStatus !== 'ready') {
+    room.settlement = null;
+    return null;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    !forceRefresh &&
+    room.settlement &&
+    room.settlement.round === room.round &&
+    room.settlement.deadline > nowSec + 120
+  ) {
+    return room.settlement;
+  }
+
+  const scores = room.scoresInChainOrder();
+  if (!scores) return null;
+
+  room.settlement = await signSettlement({
+    wallet: refereeWallet,
+    chainId: (config && config.chainId) || CHAIN_ID,
+    contractAddress: (config && config.contractAddress) || CONTRACT_ADDRESS,
+    gameId: room.roomId,
+    round: room.round,
+    scores,
+    deadline: nowSec + SETTLEMENT_TTL_SEC,
+  });
+  return room.settlement;
+}
 
 const app = express();
-const clientPath = `${__dirname}/build`;
-// keep track of the number of clients connected
-let count = 0;
-// store the rooms as key(roomName): value(gameObject) pairs for quick lookup
-let rooms = {};
-
-// server side new game state
-const newGame = {
-  creator: '',
-  currentPlayer: 0,
-  playerTurns: 5,
-  diceValues: Array(5).fill(5),
-  dieVisable: Array(5).fill(true),
-  names: [],
-  scores: [],
-  chat: [],
-  currentRoom: '',
-  rollDisabled: false,
-  rolling: false,
-  diceDisabled: true,
-  gameOver: false,
-  public: true,
-};
-
-console.log(`serving static files from : ${clientPath}`);
-
-app.use(express.static(clientPath));
-
-app.get('*', (req, res) => {
-  express.static(path.resolve(__dirname, 'build'));
+app.use(express.static(BUILD));
+// Client side routes such as /game. A missing file should still be a 404.
+app.get('*', (req, res, next) => {
+  if (path.extname(req.path)) return next();
+  return res.sendFile(path.join(BUILD, 'index.html'));
 });
 
-// LOCAL SERVER... un-comment out to use locally and comment out BUILD SERVER on line 221 and server on line 48
-const PORT = process.env.PORT || 8000;
-const INDEX = 'build/index.html';
-const server = express()
-  .use((req, res) => res.sendFile(INDEX, { root: __dirname }))
-  .listen(PORT, () =>
-    console.log(
-      `\n\n\nListening on ${PORT}.....................................\n\n\n`
-    )
+const server = http.createServer(app);
+const io = new Server(server, {
+  maxHttpBufferSize: 1e5,
+  // In production the page and the socket share an origin. In development the
+  // page comes from the React dev server.
+  cors: { origin: process.env.NODE_ENV !== 'production' },
+});
+
+const rooms = new Map(); // room key -> Room
+const reservations = new Map(); // room key -> { address, until }
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const roomKey = (name) => name.toLowerCase();
+
+function cleanName(name) {
+  const clean = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
+  if (!clean || clean.length > 24) throw new GameError('badRoomName');
+  return clean;
+}
+
+function findRoom(name) {
+  const room = rooms.get(roomKey(cleanName(name)));
+  if (!room) throw new GameError('roomDoesNotExist');
+  return room;
+}
+
+const roomOf = (address) =>
+  [...rooms.values()].find((room) => room.seat(address) && !room.seat(address).left);
+
+const roomByGameId = (roomId) => [...rooms.values()].find((room) => room.roomId === roomId);
+
+function sendLobby(target = io) {
+  const list = [...rooms.values()].filter(
+    (room) => room.isConnected() && room.phase !== 'closed'
   );
-// test;
-// const server = http.createServer(app);
+  target.emit('rooms', list.map((room) => room.listing()));
+}
 
-const io = socketio(server);
+function sendRoom(room) {
+  io.to(`game:${room.roomId}`).emit('room', room.view());
+}
 
-function sendHeartbeat() {
-  setTimeout(sendHeartbeat, 8000);
-  io.sockets.emit('ping', { beat: 1 });
+function sendChat(room) {
+  room.seats.forEach((seat) => {
+    if (seat.sockets.size > 0) io.to([...seat.sockets]).emit('chat', room.chatFor(seat.address));
+  });
+}
+
+function sendAll(room) {
+  sendRoom(room);
+  sendChat(room);
+  sendLobby();
+}
+
+/** Detach sockets for players who left or were kicked on-chain. */
+function detachRemoved(room, removedSeats) {
+  if (!removedSeats || removedSeats.length === 0) return;
+  const removedAddresses = new Set(removedSeats.map((s) => s.address));
+  io.sockets.sockets.forEach((sock) => {
+    if (sock.data.room === room && removedAddresses.has(sock.data.address)) {
+      sock.leave(`game:${room.roomId}`);
+      sock.data.room = null;
+      sock.emit('left');
+    }
+  });
+}
+
+/** Apply an on-chain snapshot and update room state, settlements, and detached players. */
+async function applySnapshot(room, snapshot) {
+  const { updated, removed } = room.applyChain(snapshot);
+  if (!updated) return false;
+  detachRemoved(room, removed);
+  if (room.phase === 'closed') {
+    rooms.delete(roomKey(room.name));
+    sendLobby();
+    return true;
+  }
+  await ensureSettlement(room);
+  return true;
+}
+
+/** Refresh a room from the contract and tell everyone if something changed. */
+async function syncRoom(room) {
+  const before = JSON.stringify(room.view());
+  try {
+    const snapshot = await readGame(room.roomId);
+    await applySnapshot(room, snapshot);
+    room.chainDown = false;
+  } catch (error) {
+    console.error(`could not read game ${room.roomId}:`, error.message);
+    room.chainDown = true;
+  }
+  if (room.phase !== 'closed' && JSON.stringify(room.view()) !== before) {
+    sendRoom(room);
+    sendLobby();
+  }
+}
+
+/** Read a game once `isReady` holds. RPC nodes can be a few blocks behind a wallet. */
+async function readGameWhen(gameId, isReady) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      const snapshot = await readGame(gameId);
+      if (isReady(snapshot)) return snapshot;
+    } catch (error) {
+      console.error(`could not read game ${gameId}:`, error.message);
+    }
+    await wait(1500);
+  }
+  return null;
+}
+
+function checkFreeName(name, address) {
+  const key = roomKey(name);
+  const taken = rooms.get(key);
+  if (taken && taken.phase !== 'closed' && (taken.isConnected() || taken.hasStakes())) {
+    throw new GameError('roomTaken');
+  }
+  const held = reservations.get(key);
+  if (held && held.until > Date.now() && held.address !== address) throw new GameError('roomTaken');
+  return key;
+}
+
+function checkEntry(room, address, password) {
+  if (room.seat(address)) return; // already playing, so no password needed
+  if (!room.isPublic && password !== room.password) throw new GameError('wrongPassword');
+  if (room.phase !== 'betting') throw new GameError('roundInProgress');
+  if (room.isFull()) throw new GameError('roomFull');
+}
+
+function readGameId(roomId) {
+  if (!Number.isInteger(roomId) || roomId <= 0) throw new GameError('notOnChain');
+  return roomId;
+}
+
+function leaveRoom(sock) {
+  const { room, address } = sock.data;
+  if (!room) return;
+  room.stand(address, sock.id, { left: true });
+  // Every tab of this wallet leaves together
+  io.sockets.sockets.forEach((other) => {
+    if (other.data.room !== room || other.data.address !== address) return;
+    other.leave(`game:${room.roomId}`);
+    other.data.room = null;
+    if (other !== sock) other.emit('left');
+  });
+  room.skipIfAway(AWAY_GRACE_MS);
+  sendAll(room);
+}
+
+function enterRoom(sock, room) {
+  const { address } = sock.data;
+  if (sock.data.room && sock.data.room !== room) leaveRoom(sock);
+  const previous = roomOf(address);
+  if (previous && previous !== room) previous.seat(address).left = true;
+  room.sit(address, sock.id);
+  sock.data.room = room;
+  sock.join(`game:${room.roomId}`);
+  room.skipIfAway(AWAY_GRACE_MS);
+  sendAll(room);
+  return { room: room.view() };
 }
 
 io.on('connection', (sock) => {
-  sock.emit('connected', rooms);
+  sock.data = { address: null, room: null, challenge: null };
+  sendLobby(sock);
 
-  // name of the socket user
-  let sockUser;
-  let userRoom;
-  let userGame = JSON.parse(JSON.stringify(newGame));
-  count += 1;
-  console.log(
-    '\ntotal users connected: ' +
-      count +
-      '...........................................\n'
+  /** Register a handler that answers { ok: true, ... } or { ok: false, reason } */
+  function on(event, handler, { signedIn = true } = {}) {
+    sock.on(event, async (payload, ack) => {
+      const reply = typeof ack === 'function' ? ack : () => {};
+      try {
+        if (signedIn && !sock.data.address) throw new GameError('signedOut');
+        const result = await handler(payload && typeof payload === 'object' ? payload : {});
+        reply({ ok: true, ...result });
+      } catch (error) {
+        if (!(error instanceof GameError)) console.error(`${event} failed:`, error);
+        reply({ ok: false, reason: error instanceof GameError ? error.code : 'serverError' });
+      }
+    });
+  }
+
+  function myRoom() {
+    if (!sock.data.room) throw new GameError('notInRoom');
+    return sock.data.room;
+  }
+
+  function signIn(address) {
+    if (sock.data.address && sock.data.address !== address) disconnected();
+    sock.data.address = address;
+  }
+
+  function disconnected() {
+    const { room, address } = sock.data;
+    if (!room) return;
+    sock.leave(`game:${room.roomId}`);
+    room.stand(address, sock.id);
+    sock.data.room = null;
+    sendAll(room);
+  }
+
+  on(
+    'login:start',
+    () => {
+      sock.data.challenge = newChallenge();
+      return { message: sock.data.challenge };
+    },
+    { signedIn: false }
   );
 
-  sock.on('pong', function (data) {
-    console.log('Pong received from client');
+  on(
+    'login:finish',
+    ({ signature }) => {
+      const address = sock.data.challenge && signerOf(sock.data.challenge, signature);
+      sock.data.challenge = null;
+      if (!address) throw new GameError('badSignature');
+      signIn(address);
+      return { address, token: createToken(address) };
+    },
+    { signedIn: false }
+  );
+
+  // Page refresh or dropped connection: pick up where the player left off
+  on(
+    'login:resume',
+    ({ token }) => {
+      const address = readToken(token);
+      if (!address) throw new GameError('signedOut');
+      signIn(address);
+      const room = roomOf(address);
+      return { address, ...(room ? enterRoom(sock, room) : { room: null }) };
+    },
+    { signedIn: false }
+  );
+
+  on(
+    'logout',
+    () => {
+      disconnected();
+      sock.data.address = null;
+    },
+    { signedIn: false }
+  );
+
+  // Checked before the player pays gas for joinGame
+  on('room:check', ({ name, password }) => {
+    const room = findRoom(name);
+    checkEntry(room, sock.data.address, password);
+    return { roomId: room.roomId, players: room.seats.map((seat) => seat.address) };
   });
 
-  sock.on('newRoom', ({ room, player, publicStatus, password, roomId }) => {
-    if (rooms[room]) {
-      sock.emit('joinFailed', 'roomTaken');
-    } else {
-      // remove the player from any other rooms they may have been connected to before allowing them to create a new room
-      if (userGame) {
-        let currentGame = userGame;
-        if (currentGame.names.indexOf(sockUser) !== -1) {
-          currentGame.scores.splice(currentGame.names.indexOf(sockUser), 1);
-          currentGame.names.splice(currentGame.names.indexOf(sockUser), 1);
-          if (rooms[room]) {
-            rooms[room].chat.push([sockUser, { message: 'disconnected' }]);
-          }
-          sock.broadcast.to(userRoom).emit('receiveMessage', rooms[room].chat);
-          sock.leave(userRoom);
-          console.log(`\n${player} disconnected from room: ${userRoom}\n`);
-          sock.broadcast.to(userRoom).emit('setGame', currentGame);
-          if (currentGame.names.length === 0) {
-            delete rooms[userRoom];
-            console.log(`\n${userRoom} deleted...........................\n`);
-          }
-        }
-      }
-      sock.leaveAll();
-
-      sock.join(room);
-      sockUser = player;
-      userRoom = room;
-      let tempGame = JSON.parse(JSON.stringify(newGame));
-      tempGame.names.push(player);
-      tempGame.scores.push(0);
-      tempGame.public = publicStatus;
-      tempGame.password = password;
-      tempGame.roomId = roomId;
-      tempGame.currentRoom = userRoom;
-      tempGame.creator = player;
-      rooms[room] = tempGame;
-      userGame = rooms[room];
-
-      sock.emit('joinSuccess', 'create');
-      io.to(room).emit('setGame', tempGame);
-      console.log(tempGame);
-      console.log(`\n${player} has succefully CREATED room: ${room}\n`);
-    }
+  // Holds the name while the player confirms createGame
+  on('room:reserve', ({ name, isPublic, password }) => {
+    const clean = cleanName(name);
+    if (!isPublic && !password) throw new GameError('passwordRequired');
+    const { address } = sock.data;
+    const key = checkFreeName(clean, address);
+    reservations.forEach((held, other) => held.address === address && reservations.delete(other));
+    reservations.set(key, { address, until: Date.now() + RESERVATION_MS });
+    return { name: clean };
   });
 
-  sock.on('joinRoom', ({ room, player, publicStatus, password }) => {
-    //check if room exist
-    if (rooms[room]) {
-      //check if userName is already taken in the room
-      if (rooms[room].names.includes(player)) {
-        return sock.emit('joinFailed', 'userNameTaken');
-      }
-      // check if room is public or private then join room. If private, verify password before joining
-      if (
-        (rooms[room].public === false && password === rooms[room].password) ||
-        rooms[room].public === true
-      ) {
-        // this is removing the user from a previous game if theyre still connected when they join another game
-        let currentGame = userGame;
-        if (currentGame.names.indexOf(sockUser) !== -1) {
-          currentGame.scores.splice(currentGame.names.indexOf(sockUser), 1);
-          currentGame.names.splice(currentGame.names.indexOf(sockUser), 1);
-          rooms[room].chat.push([sockUser, { message: 'disconnected' }]);
-          sock.broadcast.to(userRoom).emit('receiveMessage', rooms[room].chat);
-          sock.leave(userRoom);
-          console.log(`\n${player} disconnected from room: ${userRoom}\n`);
-
-          if (currentGame.names.length === 0) {
-            delete rooms[userRoom];
-            console.log(`\n${userRoom} deleted...........................\n`);
-            console.log(rooms);
-          }
-        }
-
-        if (rooms[room].public !== publicStatus) {
-          if (rooms[room].public === true) {
-            return sock.emit('joinFailed', 'publicStatusError');
-          } else {
-            return sock.emit('joinFailed', 'privateStatusError');
-          }
-        }
-        // join the game if everything is correct
-        sock.join(room);
-        currentGame = rooms[room];
-        currentGame.chatIndex = currentGame.chat.length;
-        currentGame.names.push(player);
-        currentGame.scores.push(0);
-        sockUser = player;
-        userRoom = room;
-        rooms[room] = currentGame;
-        userGame = rooms[room];
-        console.log(`\n${sockUser} has succefully JOINED room: ${room}\n`);
-        sock.emit('joinSuccess', { join: currentGame.chat.length });
-        return io.to(room).emit('setGame', currentGame);
-      }
-      // wrong password error
-      else if (password !== rooms[room].password) {
-        console.log(`\nWRONG PASSWORD: ${room}\n`);
-        return sock.emit('joinFailed', 'wrongPassword');
-      }
-    }
-    // room does not exist error
-    else if (!rooms[room]) {
-      console.log(`\nno room found named: ${room}\n`);
-      return sock.emit('joinFailed', `roomDoesNotExist`);
-    }
-  });
-
-  sock.on('rejoinRoom', ({ roomName, playerName }) => {
-    if (rooms[roomName] && rooms[roomName].names.includes(playerName)) {
-      sock.join(roomName);
-      console.log(`\n${playerName} has rejoined room: ${roomName}\n`);
-      // Send the current state of the game to the rejoining player
-      sock.emit('setGame', rooms[roomName]);
-    } else {
-      // Handle case where room does not exist or player is not part of the room
-      sock.emit('joinFailed', 'rejoinFailed');
-    }
-  });
-
-  sock.on('setGame', (data) => {
-    let tempChat = rooms[userRoom]?.chat;
-    rooms[userRoom] = data;
-    rooms[userRoom].chat = tempChat;
-    sock.broadcast.to(userRoom).emit('setGame', data);
-  });
-
-  sock.on('rollDice', (data) => {
-    sock.broadcast.to(userRoom).emit('setGame', data);
-  });
-
-  sock.on('sendMessage', (message) => {
-    if (rooms[userRoom]) {
-      rooms[userRoom].chat.push(message);
-      sock.broadcast.to(userRoom).emit('receiveMessage', rooms[userRoom].chat);
-      return;
-    }
-    return;
-  });
-
-  sock.on('bet', (betObj) => {
-    sock.broadcast.to(userRoom).emit('bet', betObj);
-  });
-
-  sock.on('disconnect', (user) => {
-    if (rooms[userRoom]) {
-      rooms[userRoom].chat.push([sockUser, { message: 'disconnected' }]);
-      sock.broadcast.to(userRoom).emit('receiveMessage', rooms[userRoom].chat);
-    }
-    let tempGame = userGame;
-    count -= 1;
-
-    console.log(
-      `\n${sockUser} disconnected from room: ${userRoom}.....................................................\n`
+  on('room:create', async ({ name, isPublic, password, roomId }) => {
+    const { address } = sock.data;
+    const gameId = readGameId(roomId);
+    const clean = cleanName(name);
+    if (!isPublic && !password) throw new GameError('passwordRequired');
+    checkFreeName(clean, address);
+    const snapshot = await readGameWhen(
+      gameId,
+      (game) => game.status === BETS_PENDING && game.players.includes(address)
     );
-
-    if (tempGame.names.indexOf(sockUser) !== -1) {
-      tempGame.creator = tempGame.names[0];
-      tempGame.scores.splice(tempGame.names.indexOf(sockUser), 1);
-      tempGame.names.splice(tempGame.names.indexOf(sockUser), 1);
-      if (tempGame.names.length === 0) {
-        delete rooms[userRoom];
-        console.log(`\n${userRoom} deleted...........................\n`);
-        console.log('Rooms Remaining:  \n');
-        console.log(
-          Object.keys(rooms).length ? Object.keys(rooms) + '\n' : 'none \n'
-        );
-      } else {
-        rooms[userRoom] = tempGame;
-        userGame = rooms[userRoom];
-      }
+    if (!snapshot) throw new GameError('notOnChain');
+    const key = checkFreeName(clean, address);
+    const active = roomByGameId(gameId);
+    if (active && active.seats.some((seat) => seat.address !== address && seat.sockets.size > 0)) {
+      throw new GameError('gameInUse');
     }
-    sock.leave(userRoom);
-    io.to(userRoom).emit('setGame', tempGame);
+
+    leaveRoom(sock);
+    if (active) rooms.delete(roomKey(active.name));
+    reservations.delete(key);
+    const config = await ensureChainConfig();
+    const room = new Room({
+      name: clean,
+      isPublic: Boolean(isPublic),
+      password: isPublic ? null : String(password),
+      roomId: gameId,
+      creator: snapshot.creator,
+      roundTimeout: config ? config.roundTimeout : 3600,
+    });
+    room.refereeStatus = currentRefereeStatus(config);
+    await applySnapshot(room, snapshot);
+    rooms.set(key, room);
+    return enterRoom(sock, room);
   });
+
+  on('room:join', async ({ name, password }) => {
+    const { address } = sock.data;
+    const room = findRoom(name);
+    checkEntry(room, address, password);
+    const snapshot = await readGameWhen(room.roomId, (game) => game.players.includes(address));
+    if (!snapshot) throw new GameError('notOnChain');
+    await applySnapshot(room, snapshot);
+    return enterRoom(sock, room);
+  });
+
+  // Rebuild a room for a game that still exists on-chain, e.g. after a server restart.
+  on('room:resume', async ({ roomId }) => {
+    const { address } = sock.data;
+    const gameId = readGameId(roomId);
+    const snapshot = await readGameWhen(
+      gameId,
+      (game) => game.status !== CLOSED && game.players.includes(address)
+    );
+    if (!snapshot) throw new GameError('notOnChain');
+    const config = await ensureChainConfig();
+    let room = roomByGameId(gameId);
+    if (!room) {
+      let name = `Game ${gameId}`;
+      for (let n = 2; rooms.has(roomKey(name)); n += 1) name = `Game ${gameId} (${n})`;
+      room = new Room({
+        name,
+        isPublic: true,
+        roomId: gameId,
+        creator: snapshot.creator,
+        roundTimeout: config ? config.roundTimeout : 3600,
+      });
+      room.refereeStatus = currentRefereeStatus(config);
+      rooms.set(roomKey(room.name), room);
+    }
+    await applySnapshot(room, snapshot);
+    return enterRoom(sock, room);
+  });
+
+  on('room:leave', () => leaveRoom(sock));
+
+  on('game:roll', async ({ keep }) => {
+    const room = myRoom();
+    const result = room.roll(sock.data.address, keep);
+    if (result.roundComplete) await ensureSettlement(room);
+    sendRoom(room);
+    return result;
+  });
+
+  // Refresh settlement signature if needed (e.g., if deadline is close to expiring)
+  on('game:settlement', async () => {
+    const room = myRoom();
+    if (room.phase !== 'payout') throw new GameError('notReadyToSettle');
+    const settlement = await ensureSettlement(room, { forceRefresh: true });
+    if (!settlement) throw new GameError('refereeUnavailable');
+    sendRoom(room);
+    return { settlement };
+  });
+
+  // Sent after a transaction is mined, with its block number
+  on('game:sync', async ({ block }) => {
+    const room = myRoom();
+    const minBlock = Number(block) || 0;
+    const snapshot = await readGameWhen(room.roomId, (game) => game.block >= minBlock);
+    if (!snapshot) throw new GameError('chainDown');
+    await applySnapshot(room, snapshot);
+    if (room.phase !== 'closed') {
+      sendRoom(room);
+      sendLobby();
+    }
+  });
+
+  // Shows the others who is busy confirming a transaction
+  on('game:pending', ({ kind }) => {
+    const room = myRoom();
+    const seat = room.seat(sock.data.address);
+    if (seat) seat.pending = PENDING_KINDS.includes(kind) ? kind : null;
+    sendRoom(room);
+  });
+
+  on('chat:send', ({ text, gif }) => {
+    const room = myRoom();
+    const message = { text: typeof text === 'string' ? text.trim().slice(0, 500) : '' };
+    // Only the GIPHY id is passed on, so nobody can embed their own page
+    if (gif && /^[A-Za-z0-9]+$/.test(gif.id)) {
+      message.gif = { id: gif.id, title: String(gif.title || 'GIF').slice(0, 100) };
+    }
+    if (!message.text && !message.gif) throw new GameError('emptyMessage');
+    room.say(sock.data.address, message);
+    sendChat(room);
+  });
+
+  sock.on('disconnect', disconnected);
 });
 
-setTimeout(sendHeartbeat, 8000);
+async function tick() {
+  const now = Date.now();
+  reservations.forEach(({ until }, key) => until < now && reservations.delete(key));
+  await Promise.all(
+    [...rooms.entries()].map(async ([key, room]) => {
+      if (room.phase === 'closed') {
+        rooms.delete(key);
+        return;
+      }
+      if (!room.isConnected()) {
+        if (now - room.emptySince > EMPTY_ROOM_MS) rooms.delete(key);
+        return;
+      }
+      if (room.announceMissing(AWAY_GRACE_MS)) sendChat(room);
+      let changed = room.skipIfAway(AWAY_GRACE_MS);
+      if (room.autoFinishIfTimedOut(TURN_TIMEOUT_MS, now)) {
+        await ensureSettlement(room);
+        sendChat(room);
+        changed = true;
+      }
+      if (changed) sendRoom(room);
+      await syncRoom(room);
+    })
+  );
+  setTimeout(tick, POLL_MS);
+}
+setTimeout(tick, POLL_MS);
 
-server.on('error', (error) => {
-  console.error('server error: ', error);
-});
-
-// // // BUILD SERVER
-// var port = process.env.PORT;
-// server.listen(port, () => {
-//   console.log(
-//     'Threes server started on port: ' + port + '............................'
-//   );
-// });
+ensureChainConfig();
+server.listen(PORT, () => console.log(`Threes is listening on port ${PORT}`));

@@ -1,5 +1,5 @@
 GiphyModal example:
 
 ```js
-<GiphyModal />
+<GiphyModal setGif={() => {}} />
 ```

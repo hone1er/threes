@@ -1,165 +1,152 @@
 import styled from "styled-components";
-import threesimg from "./images/threesCropped.jpg";
 
-export const SignInDiv = styled.div`
-  background-image: url(${threesimg});
-  position: relative;
+export const SignInDiv = styled.main`
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  width: 100%;
-  min-height: 700px;
-  background-size: contain;
-  background-position-y: -40px;
-  background-repeat: no-repeat;
-  background-position-x: center;
-  padding-bottom: 25px;
+  gap: 28px;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px 20px 40px;
 
-  .disclaimer {
-    height: 64px;
-    margin-top: 96px;
+  h2 {
+    margin-bottom: 14px;
+    font-size: 1.3rem;
+    font-weight: 800;
   }
-
-  .addy-wrap {
-    width: 100%;
-    margin-top: 42.75%;
-    place-content: center;
-
-    p {
-      margin: auto;
-      background-color: #ffffff;
-    }
+  small {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 400;
   }
 
-  @media (max-width: 472px) {
-    background-position-y: 5vw;
-  }
-
-  a {
-    display: none;
-    pointer-events: ${(props) =>
-      props.player === "" || props.room === "" ? "none" : "unset"};
-    text-decoration: none;
-  }
-  select {
-    margin-bottom: 15px;
-    width: 175px;
-    padding: 10px;
-  }
-  #top-label {
-    margin-top: 30vh;
-    @media (max-width: 814px) {
-      margin-top: 275px;
-    }
-    @media (max-width: 400px) {
-      margin-top: 175px;
-    }
-  }
-  #top-label,
-  #bottom-label,
-  #password-label {
-    width: 90%;
-    min-width: 290px;
-    max-width: 600px;
-  }
-  label {
-    color: #ff7070;
-    margin-bottom: 5px;
-  }
-  input {
-    color: #444;
-    background: #f8f8f8;
-    border-radius: 8px;
-    border: 3px solid black;
-    width: 90%;
-    height: 40px;
-    margin: 1.5rem;
-    margin-top: 0;
-    font-size: 1.5rem;
-    padding: 10px;
-    min-width: 290px;
-    max-width: 600px;
-  }
-
-  .sign-in-button {
-  }
-  .rules {
-  }
-  #enter-room {
-    margin: 0 0 10px;
-  }
-  #password-label {
-    margin: 15px 0 10px;
-  }
-
-  .radio-btn-div {
+  .wallet {
     display: flex;
-    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    justify-content: center;
-    width: 100%;
-    max-width: 600px;
-    input {
-      width: 15px !important;
-      min-width: auto;
-      height: auto;
-      margin-top: 4vh;
-    }
+    gap: 10px;
+    min-height: 44px;
   }
-
-  .sign-in-buttons {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    max-width: 600px;
-    position: relative;
-    top: 25px;
-
-    @media (max-width: 800px) {
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      height: 175px;
-      min-height: 175px;
-    }
-  }
-
-  .gameContainer {
-    text-align: center;
-    margin-bottom: 10px;
-  }
-  .gameHeader {
-    font-weight: bold;
-    font-size: 2rem;
-    overflow-y: scroll;
-  }
-
-  .gameList {
-    width: 500px;
-    max-width: 100%;
+  header {
     display: flex;
     flex-direction: column;
-    padding: 0 1px;
-    overflow-x: hidden;
-    overflow-y: scroll;
-    margin: auto;
-    background: #f8f8f8;
-    height: 300px;
-    box-shadow: 0px 0px 7px 5px rgb(0 0 0 / 8%);
-    border-radius: 8px;
-    list-style: none;
+    align-items: center;
+    gap: 14px;
     text-align: center;
+    img {
+      width: min(560px, 100%);
+      height: auto;
+    }
+    h1 {
+      max-width: 34ch;
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      font-weight: 600;
+      line-height: 1.35;
+      text-wrap: balance;
+    }
   }
-  .gameItem {
-    padding: 5px;
-    box-shadow: 0px 0px 2px 0px rgb(0 0 0 / 8%);
+  .messages:empty {
+    display: none;
   }
-  .gameItem:hover {
-    box-shadow: 0px 0px 2px 0px rgb(0 0 0 / 22%);
+  .messages > * {
+    margin-right: auto;
+    margin-left: auto;
   }
 
-  .connectWallet {
-    margin-top: 45% !important;
+  .callout {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    background: var(--lime-pale);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    @media (max-width: 720px) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+
+  .empty {
+    color: var(--muted);
+  }
+  .gameList {
+    max-height: 420px;
+    overflow-y: auto;
+    li {
+      border-bottom: 1px solid var(--line);
+    }
+    .invite {
+      padding: 0 12px;
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      background: var(--lime-pale);
+    }
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px 12px;
+      align-items: center;
+      padding: 10px 2px;
+    }
+    input {
+      grid-column: 1 / -1;
+    }
+    .about {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .name {
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      svg {
+        display: inline;
+        vertical-align: -2px;
+      }
+    }
+  }
+
+  .columns > section:last-child form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .field {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+  }
+  .radio-btn-div {
+    display: grid;
+    gap: 8px;
+    legend {
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 32px;
+    }
+  }
+
+  footer {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.9rem;
   }
 `;

@@ -1,41 +1,29 @@
-import React from "react";
-import { DiceDiv } from "../styledComponents/DiceDiv";
-import die1 from "../diceSVG/U+2680.svg";
-import die2 from "../diceSVG/U+2681.svg";
-import die3 from "../diceSVG/U+2682.svg";
-import die4 from "../diceSVG/U+2683.svg";
-import die5 from "../diceSVG/U+2684.svg";
-import die6 from "../diceSVG/U+2685.svg";
-import Die from "./Die";
+import React from 'react';
+import { DiceDiv } from '../styledComponents/DiceDiv';
+import Die from './Die';
 
-export default function Dice({ game, handleScore, player }) {
-  const diceImages = [die1, die2, die3, die4, die5, die6];
+/** The five dice of whoever's turn it is. */
+export default function Dice({ hand, selected, onToggle, isMyTurn }) {
+  const isRolled = hand.rolls > 0;
+
+  function stateOf(index) {
+    if (hand.kept[index]) return 'kept';
+    if (!isRolled) return 'blank';
+    return selected.includes(index) ? 'selected' : 'live';
+  }
 
   return (
-    <DiceDiv className="dice-area">
-      {game.diceValues.map((value, index) => {
-        const die = diceImages[value - 1];
-        let diePosition;
-        if (game.dieVisable[index]) {
-          diePosition = "0";
-        } else {
-          diePosition = index % 2 ? "120vw" : "-120vw";
-        }
-        return (
-          <Die
-            key={index}
-            id={index}
-            disabled={
-              player !== game.names[game.currentPlayer]
-                ? true
-                : game.diceDisabled
-            }
-            diePosition={diePosition}
-            onClick={() => handleScore(game.currentPlayer, value, index)}
-            dieImg={die}
-          />
-        );
-      })}
+    <DiceDiv role='group' aria-label='Dice'>
+      {hand.dice.map((value, index) => (
+        <Die
+          // A new key restarts the tumble for dice that were rolled again
+          key={hand.kept[index] ? `${index}-kept` : `${index}-${hand.rolls}`}
+          value={value}
+          state={stateOf(index)}
+          disabled={!isMyTurn || !isRolled || hand.kept[index]}
+          onClick={() => onToggle(index)}
+        />
+      ))}
     </DiceDiv>
   );
 }

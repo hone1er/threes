@@ -1,163 +1,117 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 .App {
-  overflow-x: hidden;
-  text-align: center;
-  height: 850px;
-  display: flex;
-  flex-direction: column;
-}
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "header header"
+    "notice notice"
+    "table scoreboard"
+    "table chat";
+  gap: 0 24px;
+  height: 100vh;
+  min-height: 640px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
 }
 
-.addy {
-  width: 100%;
-  height: 75px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
+.header-area {
+  grid-area: header;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
+  gap: 16px;
+  padding: 12px 0;
 }
-.App-link {
-  color: #61dafb;
+.header-area img {
+  width: 130px;
+  height: auto;
 }
-.chat-area {
-  grid-area: chat;
-  margin-right: 15px !important;
+.room-name {
+  flex: 1;
+  min-width: 0;
 }
-@media (max-width: 650px) {
-  .chat-area {
-    margin-top: -195px !important;
-  }
+.room-name p {
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-@media (max-width: 425px) {
-  .chat-area {
-    margin-top: -145px !important;
-  }
+.room-name span {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
-.logout-area {
-  grid-area: logout;
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice-area {
+  grid-area: notice;
+}
+.table-area {
+  grid-area: table;
 }
 .scoreboard-area {
   grid-area: scoreboard;
-  align-items: baseline;
 }
-@media (max-width: 800px) {
-  .scoreboard-area {
-    display: flex;
-    width: auto;
-    flex-direction: row !important;
-  }
+.chat-area {
+  grid-area: chat;
+  min-height: 0;
 }
-.player-area {
-  grid-area: player;
+
+.warning {
+  color: var(--coral-ink);
 }
-.dice-area {
-  grid-area: dice;
-  position: relative;
-  bottom: 100px;
-}
-@media (max-width: 800px) {
-  .dice-area {
-    bottom: 75px;
-    overflow-x: hidden;
-    height: 225px;
-  }
-}
-.roll-area {
-  grid-area: roll;
+
+.no-room {
   display: flex;
   flex-direction: column;
-  position: relative;
-  bottom: 100px;
+  align-items: center;
+  gap: 20px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  text-align: center;
 }
-@media (max-width: 800px) {
-  .roll-area {
-    bottom: 200px;
-  }
+.no-room .buttons {
+  justify-content: center;
+  gap: 16px;
 }
-@media (max-width: 425px) {
-  .roll-area {
-    bottom: 150px;
-  }
-}
-.game-room-rules.modal-area {
-  grid-area: modal;
-  justify-content: flex-end;
-}
-.game-room-rules.modal-area div {
-  border-radius: 8px 0 0 0;
-  height: fit-content;
-  align-self: flex-end;
-}
-@media (max-width: 800px) {
-  .game-room-rules.modal-area div {
-    border-radius: 8px 8px 0 0;
-  }
-}
-@media (max-width: 650px) {
-  .game-room-rules.modal-area div {
-    border-radius: 8px 0 0 0;
-  }
-}
-@media (max-width: 800px) {
-  .game-room-rules.modal-area {
-    width: 90%;
-  }
-}
-.modal-area {
-  grid-area: modal;
-  justify-content: flex-end;
-}
-.modal-area div {
-  border-radius: 0;
-}
-@media (max-width: 800px) {
-  .modal-area {
-    width: 90%;
-  }
-}
-.sign-in-input::placeholder {
-  color: #ff7070;
-}
-.App {
-  height: 100%;
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: 1fr 5fr 2fr;
-  grid-template-areas: "scoreboard logout logout" "scoreboard player chat" "scoreboard dice chat " "scoreboard roll chat" "scoreboard modal modal";
-}
-@media (max-width: 800px) {
+
+@media (max-width: 860px) {
   .App {
-    grid-template-columns: 3fr 2fr;
-    grid-template-areas: "logout logout" "scoreboard scoreboard" "player chat" "dice chat " "roll chat" "modal ...";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "header"
+      "notice"
+      "table"
+      "scoreboard"
+      "chat";
+    gap: 0;
+    height: auto;
+    min-height: 0;
+    padding: 0 16px 16px;
   }
-}
-@media (max-width: 650px) {
-  .App {
-    grid-template-columns: 1fr 12fr 1fr;
-    grid-template-areas: "logout logout logout" "scoreboard scoreboard scoreboard" "player player player" "dice dice dice" "roll roll roll" "... chat ..." "modal modal modal";
+  .header-area {
+    flex-wrap: wrap;
+    gap: 8px 12px;
   }
-}
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
+  .header-area img {
+    width: 92px;
   }
-  to {
-    transform: rotate(360deg);
+  .header-area .buttons {
+    gap: 6px;
+  }
+  .header-area .buttons button {
+    padding: 0 10px;
+    font-size: 0.9rem;
+  }
+  .chat-area {
+    height: 340px;
   }
 }
