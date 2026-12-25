@@ -27,6 +27,7 @@ export default function Player({ player, room, isMe }) {
   const { player: me, kickPlayer, tx } = useGame();
   const isCurrent = room.current === player.address;
   const isWinner = room.winners.includes(player.address);
+  const isHost = room.creator === player.address;
   const canKick = room.phase === 'betting' && room.creator === me && !isMe && Boolean(kickPlayer);
 
   return (
@@ -38,6 +39,7 @@ export default function Player({ player, room, isMe }) {
       <div className='who'>
         <p className='name' title={player.address}>
           {isMe ? 'You' : shortAddress(player.address)}
+          {isHost && <span className='badge'>Host</span>}
         </p>
         <p className='status'>
           {statusOf(player, room)}

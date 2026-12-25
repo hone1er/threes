@@ -27,6 +27,16 @@ export const PlayerDiv = styled.li`
   .name {
     font-weight: 600;
   }
+  .badge {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    opacity: 0.75;
+    vertical-align: middle;
+  }
   .status,
   .bet {
     color: #55524d;

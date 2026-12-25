@@ -8,9 +8,17 @@ import { ColorDot } from '../styledComponents/ColorDot';
 import { shortAddress } from '../format';
 
 function Gif({ gif }) {
+  if (!gif || !/^[A-Za-z0-9]+$/.test(gif.id)) return null;
   return (
     <div className='gif'>
-      <iframe title={gif.title} src={`https://giphy.com/embed/${gif.id}`} frameBorder='0' />
+      <iframe
+        title={gif.title || 'GIF'}
+        src={`https://giphy.com/embed/${gif.id}`}
+        sandbox='allow-scripts allow-same-origin'
+        referrerPolicy='no-referrer'
+        loading='lazy'
+        frameBorder='0'
+      />
       <a href={`https://giphy.com/gifs/${gif.id}`} target='_blank' rel='noopener noreferrer'>
         via GIPHY
       </a>

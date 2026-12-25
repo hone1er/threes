@@ -405,6 +405,14 @@ test('enforces MAX_PLAYERS=8, rejects direct ETH sends, and restricts setReferee
   await expectRevert(as(owner).setReferee(ethers.constants.AddressZero), /Referee cannot be zero/);
   await (await as(owner).setReferee(newRef)).wait();
   assert.equal(await game.referee(), newRef);
+
+  // Two-step ownership transfer requires new owner acceptance
+  const annAddr = await ann.getAddress();
+  await (await as(owner).transferOwnership(annAddr)).wait();
+  assert.equal(await game.owner(), await owner.getAddress());
+  assert.equal(await game.pendingOwner(), annAddr);
+  await (await as(ann).acceptOwnership()).wait();
+  assert.equal(await game.owner(), annAddr);
 });
 
 test('leaving/kicking an unbetted 3rd player starts the round, creator transfers on leave, and reverting receiver cannot block timeout refund', async () => {

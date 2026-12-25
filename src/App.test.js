@@ -2,11 +2,15 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { render, fireEvent } from '@testing-library/react';
 import { ethers } from 'ethers';
+import { webcrypto } from 'crypto';
 import App from './App';
+import RoomList from './components/sign-in/RoomList';
 import { GameContext } from './components/GameProvider';
 import { enterGame, hostGame } from './contract';
 import { describeError, GameError } from './helperMessages';
 import { formatEth, parseBet } from './format';
+import { verifyFairness } from './fairness';
+import { commitSeed, rollFairDie } from '../server/referee';
 
 jest.mock('socket.io-client', () => () => ({ on: () => {}, off: () => {}, connected: false }));
 
@@ -174,6 +178,81 @@ describe('the table', () => {
     });
     fireEvent.click(getByText('Claim timeout refund'));
     expect(claimTimeoutRefund).toHaveBeenCalled();
+  });
+
+  test('keyboard shortcuts pick dice and roll, but ignore typing in chat', () => {
+    const { getByLabelText, roll } = show();
+    const chatInput = getByLabelText('Message');
+    fireEvent.keyDown(chatInput, { key: '3' });
+    fireEvent.keyDown(chatInput, { key: ' ' });
+    expect(roll).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: '3' }); // index 2 (die value 2)
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(roll).toHaveBeenCalledWith([2]);
+  });
+
+  test('quick-pick selects all 3s or all remaining dice', () => {
+    const { getByText, roll } = show({
+      hand: { dice: [3, 6, 3, 1, 5], kept: [false, false, false, false, false], rolls: 1, score: 0 },
+    });
+    fireEvent.click(getByText('Select all 3s (0 pts)'));
+    fireEvent.click(getByText('Keep 2 and roll 3'));
+    expect(roll).toHaveBeenCalledWith([0, 2]);
+  });
+
+  test('shows turn auto-finish countdown when turn timer is low', () => {
+    const { getByText } = show({
+      turnDeadline: Date.now() + 20 * 1000,
+    });
+    expect(getByText(/Turn auto-finishes in 0:/)).toBeInTheDocument();
+  });
+});
+
+describe('lobby and fairness', () => {
+  test('RoomList shows stake, full status, and masked password toggle', () => {
+    const stake = ethers.utils.parseEther('0.01').toString();
+    const { getByText, getByLabelText } = render(
+      <RoomList
+        rooms={[
+          { name: 'FullRoom', isPublic: true, players: 8, maxPlayers: 8, stake: '0', phase: 'betting', open: false },
+          { name: 'Secret', isPublic: false, players: 2, maxPlayers: 8, stake, phase: 'betting', open: true },
+        ]}
+        invited='Secret'
+        onJoin={() => {}}
+        disabled={false}
+      />
+    );
+    expect(getByText(/8\/8 players, full/)).toBeInTheDocument();
+    expect(getByText(/2\/8 players · 0\.01 ETH stake/)).toBeInTheDocument();
+    const pw = getByLabelText('Password for Secret');
+    expect(pw).toHaveAttribute('type', 'password');
+    fireEvent.click(getByLabelText('Show password'));
+    expect(pw).toHaveAttribute('type', 'text');
+  });
+
+  test('verifyFairness verifies commit and replayed rolls, and catches tampering', async () => {
+    const seed = 'abcdef0123456789abcdef0123456789';
+    const salt = '7:1:1700000000';
+    const commit = commitSeed(seed);
+    const dice = [0, 1, 2, 3, 4].map((i) => rollFairDie(seed, `${salt}:${ANN}:1:${i}`));
+    const fairness = {
+      commit,
+      seed,
+      salt,
+      rolls: [{ player: ANN, roll: 1, keptBefore: [false, false, false, false, false], dice }],
+    };
+
+    const ok = await verifyFairness(fairness, webcrypto.subtle);
+    expect(ok).toMatchObject({ valid: true, commitOk: true, diceChecked: 5 });
+
+    const tampered = {
+      ...fairness,
+      rolls: [{ ...fairness.rolls[0], dice: [dice[0] === 3 ? 4 : 3, ...dice.slice(1)] }],
+    };
+    const bad = await verifyFairness(tampered, webcrypto.subtle);
+    expect(bad.valid).toBe(false);
+    expect(bad.reason).toMatch(/Mismatch/);
   });
 });
 

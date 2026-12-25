@@ -15,7 +15,7 @@ import { SignInDiv } from '../../styledComponents/SignInDiv';
 import logo from '../../styledComponents/images/threesMain.jpg';
 
 function WalletBar() {
-  const { address, onSepolia, ready, disconnect } = useWallet();
+  const { address, balance, onSepolia, ready, disconnect } = useWallet();
   const { connectWallet, tx } = useGame();
   if (!ready) return null;
   if (!window.ethereum) {
@@ -34,7 +34,10 @@ function WalletBar() {
   }
   return (
     <>
-      <span title={address}>{shortAddress(address)}</span>
+      <span title={address}>
+        {shortAddress(address)}
+        {balance !== null && ` · ${formatEth(balance)}`}
+      </span>
       {!onSepolia && <Button onClick={connectWallet}>Switch to Sepolia</Button>}
       <Button onClick={disconnect}>Disconnect</Button>
     </>

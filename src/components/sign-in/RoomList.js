@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import { MdLock } from 'react-icons/md';
 import { Button } from '../../styledComponents/Button';
-import { plural } from '../../format';
+import { formatEth, plural } from '../../format';
 
 function RoomRow({ room, isInvite, onJoin, disabled }) {
   const [asking, setAsking] = useState(isInvite && !room.isPublic);
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const isFull = room.maxPlayers && room.players >= room.maxPlayers;
+  const inRound = room.phase ? room.phase !== 'betting' : !room.open && !isFull;
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -22,8 +26,11 @@ function RoomRow({ room, isInvite, onJoin, disabled }) {
           </p>
           <p>
             {isInvite && 'You were invited. '}
-            {plural(room.players, 'player')}
-            {!room.open && ', round in progress'}
+            {room.maxPlayers
+              ? `${room.players}/${room.maxPlayers} players`
+              : plural(room.players, 'player')}
+            {room.stake && room.stake !== '0' && ` · ${formatEth(room.stake)} stake`}
+            {inRound ? ', round in progress' : isFull ? ', full' : ''}
           </p>
         </div>
         {room.open && (
@@ -32,15 +39,25 @@ function RoomRow({ room, isInvite, onJoin, disabled }) {
           </Button>
         )}
         {asking && room.open && (
-          <input
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            aria-label={`Password for ${room.name}`}
-            placeholder='Password'
-            autoComplete='off'
-            autoFocus // eslint-disable-line jsx-a11y/no-autofocus
-            required
-          />
+          <div className='password-row'>
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              aria-label={`Password for ${room.name}`}
+              placeholder='Password'
+              autoComplete='off'
+              autoFocus // eslint-disable-line jsx-a11y/no-autofocus
+              required
+            />
+            <Button
+              type='button'
+              onClick={() => setShowPassword((shown) => !shown)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </Button>
+          </div>
         )}
       </form>
     </li>

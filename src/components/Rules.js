@@ -13,16 +13,19 @@ export default function Rules({ label = 'Rules' }) {
           <img src={rulesImage} alt='' width='1504' height='516' className='rules-image' />
           <p>
             <strong>The lowest score wins the pot.</strong> Threes count as zero. Every other die
-            adds its face value.
+            adds its face value. Ties split the pot evenly.
           </p>
           <ol>
-            <li>Everyone places a bet. The round starts when the last bet is in.</li>
-            <li>On your turn, roll all five dice.</li>
-            <li>Keep at least one die, or as many as you like. Kept dice are locked in.</li>
-            <li>Roll the rest and keep again, until you have kept all five.</li>
-            <li>When everyone has played, the pot is paid out and you can bet again.</li>
+            <li>Invite 1 to 7 friends (2–8 players total). The first bet sets the table stake and everyone else matches it.</li>
+            <li>Once every seated player has matched the bet, the round starts automatically.</li>
+            <li>On your turn, roll all five dice (press Space or click Roll).</li>
+            <li>Keep at least one die each roll (press 1–5 or click dice). Kept dice are locked in.</li>
+            <li>When everyone finishes, any player triggers the on-chain payout and the next round opens right away.</li>
           </ol>
-          <p>The perfect score is 0: five threes.</p>
+          <p>
+            The perfect score is 0: five threes. Every round is provably fair and protected by an
+            on-chain timeout refund if a round is ever left unsettled.
+          </p>
         </Modal>
       )}
     </>

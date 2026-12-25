@@ -1,5 +1,5 @@
 import './App.css';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Chat from './components/Chat';
 import Dice from './components/Dice';
@@ -40,11 +40,18 @@ function headline(room, player) {
   return null; // Winner takes over in payout
 }
 
+function isTypingTarget(target) {
+  if (!target) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
 function Table({ room, player }) {
+  const { roll, tx } = useGame();
   const [selected, setSelected] = useState([]);
-  const { hand, current } = room;
+  const { hand, current, phase } = room;
   const rolls = hand ? hand.rolls : 0;
-  const isMyTurn = current === player;
+  const isMyTurn = phase === 'playing' && current === player;
   const last = useRef({ current, rolls });
 
   // A new roll or a new player: clear the picks and play the dice sound
@@ -62,12 +69,57 @@ function Table({ room, player }) {
     };
   }, [isMyTurn]);
 
-  function handleToggle(index) {
+  const handleToggle = useCallback((index) => {
     playSound('keep');
     setSelected((picks) =>
       picks.includes(index) ? picks.filter((pick) => pick !== index) : [...picks, index]
     );
-  }
+  }, []);
+
+  const selectThrees = useCallback(() => {
+    if (!hand) return;
+    playSound('keep');
+    setSelected((picks) => {
+      const next = new Set(picks);
+      hand.dice.forEach((value, i) => {
+        if (!hand.kept[i] && value === 3) next.add(i);
+      });
+      return [...next];
+    });
+  }, [hand]);
+
+  const selectAll = useCallback(() => {
+    if (!hand) return;
+    playSound('keep');
+    setSelected(hand.kept.map((kept, i) => (kept ? -1 : i)).filter((i) => i >= 0));
+  }, [hand]);
+
+  // Keyboard shortcuts during your turn: 1-5 toggle dice, Space/Enter rolls or keeps
+  useEffect(() => {
+    if (!isMyTurn || !hand || tx) return undefined;
+    function onKeyDown(event) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTypingTarget(event.target) || document.querySelector('dialog[open]')) return;
+      if (event.key >= '1' && event.key <= '5' && hand.rolls > 0) {
+        const index = Number(event.key) - 1;
+        if (!hand.kept[index]) {
+          event.preventDefault();
+          handleToggle(index);
+        }
+      } else if (event.key === ' ' || event.key === 'Enter') {
+        if (event.target && event.target.tagName === 'BUTTON') return;
+        if (hand.rolls === 0) {
+          event.preventDefault();
+          roll([]);
+        } else if (selected.length > 0) {
+          event.preventDefault();
+          roll(selected);
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMyTurn, hand, tx, selected, handleToggle, roll]);
 
   const title = headline(room, player);
   // Counts the picked dice right away, so you can see what they cost
@@ -84,7 +136,12 @@ function Table({ room, player }) {
           </p>
         </>
       )}
-      <RollDice selected={selected} total={total} />
+      <RollDice
+        selected={selected}
+        total={total}
+        onSelectThrees={selectThrees}
+        onSelectAll={selectAll}
+      />
       {room.chainDown && <p className='warning'>Sepolia is not responding. Trying again.</p>}
     </TableDiv>
   );

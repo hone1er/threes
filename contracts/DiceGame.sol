@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/access/Ownable2Step.sol";
 import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
@@ -10,7 +10,7 @@ import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 /// @notice Multiplayer betting contract for Threes (5 dice, 3s count as 0, lowest score wins).
 /// @dev Enforces equal stakes, server-referee EIP-712 settlement, tie splitting, pull-fallback
 ///      payouts, and trustless timeout refunds if a round is never settled.
-contract DiceGame is Ownable, ReentrancyGuard, EIP712 {
+contract DiceGame is Ownable2Step, ReentrancyGuard, EIP712 {
     uint8 public constant MIN_PLAYERS = 2;
     uint8 public constant MAX_PLAYERS = 8;
     uint8 public constant MAX_SCORE = 30;

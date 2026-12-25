@@ -27,6 +27,17 @@ export const WinnerDiv = styled.div`
     word-break: break-all;
     font-size: 0.75rem;
   }
+  .verify-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .verified {
+    color: #1f6b2c;
+    font-weight: 600;
+  }
   @keyframes pop {
     from {
       transform: scale(0.8);

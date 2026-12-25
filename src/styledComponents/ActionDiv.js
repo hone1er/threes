@@ -17,4 +17,15 @@ export const ActionDiv = styled.div`
     max-width: 46ch;
     font-size: 0.95rem;
   }
+  .hint,
+  .timer {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .quick-picks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
 `;

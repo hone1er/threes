@@ -100,6 +100,15 @@ export const SignInDiv = styled.main`
     input {
       grid-column: 1 / -1;
     }
+    .password-row {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      input {
+        flex: 1;
+        min-width: 0;
+      }
+    }
     .about {
       color: var(--muted);
       font-size: 0.9rem;
@@ -127,6 +136,14 @@ export const SignInDiv = styled.main`
     display: grid;
     gap: 6px;
     font-weight: 600;
+    .password-row {
+      display: flex;
+      gap: 8px;
+      input {
+        flex: 1;
+        min-width: 0;
+      }
+    }
   }
   .radio-btn-div {
     display: grid;

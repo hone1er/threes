@@ -1,8 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { Room, BETS_PENDING, IN_PROGRESS, CLOSED } = require('./rooms');
-const { newChallenge, signerOf, createToken, readToken } = require('./auth');
+const { newChallenge, signerOf, createToken, readToken, hashPassword, verifyPassword } = require('./auth');
 const { commitSeed, rollFairDie, signSettlement, hashScores } = require('./referee');
+const { RateLimiter } = require('./rateLimit');
 const { ethers } = require('ethers');
 
 const [ANN, BOB, CAT] = [
@@ -171,8 +172,10 @@ test('provably fair dice are deterministic and reproducible from revealed seed',
   room.roll(ANN, [0, 1, 2, 3, 4]);
   finish(room, BOB);
 
-  const { seed, salt } = room.view().fairness;
+  const { seed, salt, rolls } = room.view().fairness;
   assert.equal(commitSeed(seed), commit);
+  assert.equal(rolls.length, 2);
+  assert.deepEqual(rolls[0].dice, annFirstDice);
   const replayed = [0, 1, 2, 3, 4].map((i) => rollFairDie(seed, `${salt}:${ANN}:1:${i}`));
   assert.deepEqual(annFirstDice, replayed);
 });
@@ -205,25 +208,42 @@ test('EIP-712 settlement signature recovers the referee address', async () => {
   assert.equal(recovered, wallet.address);
 });
 
-test('the password is never part of what players or the lobby see', () => {
+test('the password is hashed, verified in constant time, and never leaks', () => {
   const room = new Room({ name: 'Den', isPublic: false, password: 'hunter2', roomId: 7, creator: ANN });
   room.applyChain(chain(1, BETS_PENDING, { stake: '0', bets: ['0', '0'] }));
-  assert.ok(!JSON.stringify([room.view(), room.listing()]).includes('hunter2'));
+  assert.ok(!JSON.stringify([room.view(), room.listing(), room.passwordHash]).includes('hunter2'));
+  assert.equal(room.checkPassword('hunter2'), true);
+  assert.equal(room.checkPassword('hunter3'), false);
+  const hashed = hashPassword('secret');
+  assert.equal(verifyPassword('secret', hashed), true);
+  assert.equal(verifyPassword('wrong', hashed), false);
 });
 
-test('sign in accepts only the wallet that signed, and tokens cannot be forged', async () => {
+test('sign in accepts only unexpired challenges from the signing wallet, and tokens cannot be forged', async () => {
   const wallet = ethers.Wallet.createRandom();
-  const challenge = newChallenge();
-  const signature = await wallet.signMessage(challenge);
-  assert.equal(signerOf(challenge, signature), wallet.address);
-  assert.notEqual(signerOf(newChallenge(), signature), wallet.address);
-  assert.equal(signerOf(challenge, 'nonsense'), null);
+  const now = 1_700_000_000_000;
+  const challenge = newChallenge(now);
+  const signature = await wallet.signMessage(challenge.message);
+  assert.equal(signerOf(challenge, signature, now + 1000), wallet.address);
+  assert.equal(signerOf(challenge, signature, challenge.expiresAt + 1), null);
+  assert.notEqual(signerOf(newChallenge(now), signature, now), wallet.address);
+  assert.equal(signerOf(challenge, 'nonsense', now), null);
 
   const token = createToken(wallet.address);
   assert.equal(readToken(token), wallet.address);
   assert.equal(readToken(token.replace(wallet.address, BOB)), null);
   assert.equal(readToken(token, Date.now() + 8 * 24 * 3600 * 1000), null);
   for (const bad of [undefined, null, '', 'a.b', {}]) assert.equal(readToken(bad), null);
+});
+
+test('rate limiter enforces sliding window and prunes expired keys', () => {
+  const limiter = new RateLimiter({ windowMs: 1000, max: 2 });
+  assert.equal(limiter.allow('ip1', 100), true);
+  assert.equal(limiter.allow('ip1', 200), true);
+  assert.equal(limiter.allow('ip1', 300), false);
+  assert.equal(limiter.allow('ip1', 1200), true);
+  limiter.prune(5000);
+  assert.equal(limiter.hits.size, 0);
 });
 
 test('chat mentions a lost player once, and not for a quick refresh', () => {

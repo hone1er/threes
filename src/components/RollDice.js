@@ -8,17 +8,24 @@ import { formatEth } from '../format';
 import InviteButton from './InviteButton';
 import { Button } from '../styledComponents/Button';
 
+function formatCountdown(seconds) {
+  const clamped = Math.max(0, Math.ceil(seconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
 /** What the player can do next. There is only ever one main button. */
-export default function RollDice({ selected, total }) {
+export default function RollDice({ selected, total, onSelectThrees, onSelectAll }) {
   const { room, player, tx, roll, cancelBet, payOut, claimTimeoutRefund } = useGame();
-  const { phase, hand, players, stake, roundStartedAt, roundTimeout, refereeStatus } = room;
+  const { phase, hand, players, stake, roundStartedAt, roundTimeout, turnDeadline, refereeStatus } = room;
   const me = players.find(({ address }) => address === player);
   const isMyTurn = room.current === player;
-  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     if (phase !== 'playing' && phase !== 'payout') return undefined;
-    const id = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 10000);
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
   }, [phase]);
 
@@ -30,11 +37,20 @@ export default function RollDice({ selected, total }) {
     );
   }
 
+  const nowSec = Math.floor(nowMs / 1000);
+  const refundRemainingSec =
+    roundStartedAt > 0 && roundTimeout > 0 ? roundStartedAt + roundTimeout - nowSec : null;
   const timedOut =
     (phase === 'playing' || phase === 'payout') &&
-    roundStartedAt > 0 &&
-    roundTimeout > 0 &&
-    nowSec >= roundStartedAt + roundTimeout;
+    refundRemainingSec !== null &&
+    refundRemainingSec <= 0;
+
+  const turnRemainingSec =
+    phase === 'playing' && turnDeadline ? Math.max(0, Math.ceil((turnDeadline - nowMs) / 1000)) : null;
+  const currentSeat = phase === 'playing' && players.find(({ address }) => address === room.current);
+  const showTurnTimer =
+    turnRemainingSec !== null &&
+    (turnRemainingSec <= 45 || (currentSeat && !currentSeat.connected));
 
   let action = null;
   if (phase === 'betting' && me.bet === '0' && players.length === 1) {
@@ -55,16 +71,43 @@ export default function RollDice({ selected, total }) {
       </>
     );
   } else if (phase === 'playing' && isMyTurn && hand.rolls === 0) {
-    action = <PrimaryBtn onClick={() => roll([])}>Roll the dice</PrimaryBtn>;
+    action = (
+      <>
+        <PrimaryBtn onClick={() => roll([])}>Roll the dice</PrimaryBtn>
+        <p className='hint'>Tip: press Space to roll, and 1–5 to pick dice.</p>
+      </>
+    );
   } else if (phase === 'playing' && isMyTurn) {
-    const left = hand.kept.filter((kept) => !kept).length - selected.length;
+    const unkeptIndexes = hand.kept
+      .map((kept, i) => (kept ? -1 : i))
+      .filter((i) => i >= 0);
+    const unselectedThrees = unkeptIndexes.filter(
+      (i) => hand.dice[i] === 3 && !selected.includes(i)
+    );
+    const left = unkeptIndexes.length - selected.length;
     let label = 'Pick at least one die to keep';
     if (selected.length > 0) label = `Keep ${selected.length} and roll ${left}`;
     if (left === 0) label = `Keep and finish with ${total}`;
     action = (
-      <PrimaryBtn disabled={selected.length === 0} onClick={() => roll(selected)}>
-        {label}
-      </PrimaryBtn>
+      <>
+        <PrimaryBtn disabled={selected.length === 0} onClick={() => roll(selected)}>
+          {label}
+        </PrimaryBtn>
+        {(unselectedThrees.length > 0 || left > 0) && (
+          <div className='quick-picks'>
+            {unselectedThrees.length > 0 && onSelectThrees && (
+              <Button type='button' onClick={onSelectThrees}>
+                Select {unselectedThrees.length === 1 ? '3' : 'all 3s'} (0 pts)
+              </Button>
+            )}
+            {left > 0 && onSelectAll && (
+              <Button type='button' onClick={onSelectAll}>
+                Select all
+              </Button>
+            )}
+          </div>
+        )}
+      </>
     );
   } else if (phase === 'payout') {
     if (refereeStatus && refereeStatus !== 'ready') {
@@ -73,7 +116,9 @@ export default function RollDice({ selected, total }) {
           {refereeStatus === 'missing'
             ? 'Server referee key is not set, so payouts cannot be signed right now.'
             : 'Server referee key does not match the deployed contract.'}{' '}
-          Once the round timeout passes, any player can claim a full refund on-chain.
+          {!timedOut && refundRemainingSec !== null
+            ? `Trustless refund unlocks in ${formatCountdown(refundRemainingSec)}.`
+            : 'You can claim a full refund on-chain below.'}
         </p>
       );
     } else {
@@ -89,9 +134,14 @@ export default function RollDice({ selected, total }) {
   return (
     <ActionDiv>
       {action}
-      {timedOut && (
-        <Button onClick={claimTimeoutRefund}>Claim timeout refund</Button>
+      {showTurnTimer && (
+        <p className='timer' role='status'>
+          {turnRemainingSec > 0
+            ? `Turn auto-finishes in ${formatCountdown(turnRemainingSec)}`
+            : 'Finishing turn automatically…'}
+        </p>
       )}
+      {timedOut && <Button onClick={claimTimeoutRefund}>Claim timeout refund</Button>}
     </ActionDiv>
   );
 }

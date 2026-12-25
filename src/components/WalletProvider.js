@@ -40,6 +40,7 @@ async function switchToSepolia(ethereum) {
 export function WalletProvider({ children }) {
   const [address, setAddress] = useState(null);
   const [chainId, setChainId] = useState(null);
+  const [balance, setBalance] = useState(null);
   // False until we know whether the wallet is already connected
   const [ready, setReady] = useState(false);
 
@@ -73,6 +74,20 @@ export function WalletProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    setBalance(null);
+    if (!address || chainId !== CHAIN_ID || !window.ethereum) return undefined;
+    let stale = false;
+    const provider = new ethers.providers.Web3Provider(window.ethereum, 'any');
+    provider
+      .getBalance(address)
+      .then((wei) => !stale && setBalance(wei.toString()))
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [address, chainId]);
+
   /** Connect and move to Sepolia. Does not prompt when both are already done. */
   const connect = useCallback(async () => {
     const { ethereum } = window;
@@ -92,19 +107,21 @@ export function WalletProvider({ children }) {
   const disconnect = useCallback(() => {
     storage.set('forgotten', '1');
     setAddress(null);
+    setBalance(null);
   }, []);
 
   const value = useMemo(() => {
     const onSepolia = chainId === CHAIN_ID;
     return {
       address,
+      balance,
       ready,
       onSepolia,
       contract: address && onSepolia ? openContract(address) : null,
       connect,
       disconnect,
     };
-  }, [address, chainId, ready, connect, disconnect]);
+  }, [address, balance, chainId, ready, connect, disconnect]);
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

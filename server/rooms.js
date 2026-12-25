@@ -1,4 +1,5 @@
 const { newServerSeed, commitSeed, rollFairDie } = require('./referee');
+const { hashPassword, verifyPassword } = require('./auth');
 
 const DICE = 5;
 const MAX_CHAT = 200;
@@ -33,14 +34,24 @@ const newHand = () => ({
  * settlements and chat live here.
  */
 class Room {
-  constructor({ name, isPublic, password, roomId, creator, rollDie, roundTimeout = 3600 }) {
+  constructor({
+    name,
+    isPublic,
+    password,
+    roomId,
+    creator,
+    rollDie,
+    roundTimeout = 3600,
+    turnTimeoutMs = 90 * 1000,
+  }) {
     this.name = name;
     this.isPublic = isPublic;
-    this.password = password;
+    this.passwordHash = isPublic ? null : hashPassword(String(password));
     this.roomId = roomId;
     this.creator = creator;
     this.customRollDie = rollDie || null;
     this.roundTimeout = roundTimeout;
+    this.turnTimeoutMs = turnTimeoutMs;
     this.seats = [];
     this.current = null;
     this.turnStartedAt = null;
@@ -54,6 +65,11 @@ class Room {
     this.chat = [];
     this.nextChatId = 1;
     this.emptySince = Date.now();
+  }
+
+  checkPassword(candidate) {
+    if (this.isPublic) return true;
+    return verifyPassword(candidate, this.passwordHash);
   }
 
   seat(address) {
@@ -173,6 +189,7 @@ class Room {
       commit: commitSeed(seed),
       seed,
       salt: `${this.roomId}:${this.round}:${(this.chain && this.chain.roundStartedAt) || 0}`,
+      rolls: [],
     };
     this.settlement = null;
     this.seats.forEach((seat) => {
@@ -189,7 +206,14 @@ class Room {
         winners: this.winners(),
         pot: before.pot || sum(before.bets),
         scores: this.seats.map(({ address, hand }) => ({ address, score: hand.score })),
-        fairness: this.fairness ? { commit: this.fairness.commit, seed: this.fairness.seed } : null,
+        fairness: this.fairness
+          ? {
+              commit: this.fairness.commit,
+              seed: this.fairness.seed,
+              salt: this.fairness.salt,
+              rolls: this.fairness.rolls,
+            }
+          : null,
       };
     }
     this.round = nextRound;
@@ -255,7 +279,7 @@ class Room {
    * Prevent an AFK/disconnected player from stalling a round forever.
    * Once their turn exceeds timeoutMs, auto-roll (if needed) and keep all remaining dice.
    */
-  autoFinishIfTimedOut(timeoutMs, now = Date.now()) {
+  autoFinishIfTimedOut(timeoutMs = this.turnTimeoutMs, now = Date.now()) {
     if (this.phase !== 'playing' || !this.current || !this.turnStartedAt) return false;
     const seat = this.seat(this.current);
     if (!seat) return false;
@@ -302,9 +326,18 @@ class Room {
       this.passTurn();
     } else {
       const nextRoll = hand.rolls + 1;
+      const keptBefore = [...hand.kept];
       hand.dice = hand.dice.map((value, i) => (hand.kept[i] ? value : this.rollOne(address, nextRoll, i)));
       hand.rolls = nextRoll;
       this.turnStartedAt = Date.now();
+      if (this.fairness && !this.customRollDie) {
+        this.fairness.rolls.push({
+          player: address,
+          roll: nextRoll,
+          keptBefore,
+          dice: [...hand.dice],
+        });
+      }
     }
     return { done: hand.done, score: hand.score, roundComplete: this.phase === 'payout' };
   }
@@ -322,7 +355,7 @@ class Room {
     return this.chat.filter((message) => message.id >= seat.chatFrom);
   }
 
-  /** What everyone at the table can see. The password and active server seed never leak. */
+  /** What everyone at the table can see. Password hash and active server seed never leak. */
   view() {
     const { phase } = this;
     const seat = this.current && this.seat(this.current);
@@ -337,6 +370,8 @@ class Room {
       pot: this.chain ? this.chain.pot || sum(this.chain.bets) : '0',
       roundStartedAt: this.chain ? this.chain.roundStartedAt : 0,
       roundTimeout: this.roundTimeout,
+      turnDeadline:
+        phase === 'playing' && this.turnStartedAt ? this.turnStartedAt + this.turnTimeoutMs : null,
       lastRound: this.lastRound,
       chainDown: this.chainDown,
       winners: phase === 'payout' ? this.winners() : [],
@@ -347,6 +382,7 @@ class Room {
             commit: this.fairness.commit,
             seed: phase === 'payout' ? this.fairness.seed : null,
             salt: this.fairness.salt,
+            rolls: phase === 'payout' ? this.fairness.rolls : [],
           }
         : null,
       current: this.current,
@@ -372,6 +408,8 @@ class Room {
       isPublic: this.isPublic,
       players: this.seats.length,
       maxPlayers: MAX_PLAYERS,
+      stake: this.chain ? this.chain.stake : '0',
+      phase: this.phase,
       open: this.phase === 'betting' && !this.isFull(),
     };
   }

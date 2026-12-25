@@ -29,6 +29,7 @@ const messages = {
     'The server is not configured to sign payouts right now. Once the round timeout passes, any player can claim a full refund.',
   emptyMessage: 'Write a message first.',
   badBet: 'Enter a bet above 0, for example 0.001.',
+  rateLimited: 'Too many requests in a short time. Wait a few seconds and try again.',
   // wallet and network
   contractNotDeployed:
     'The smart contract is not deployed yet. Run `npm run deploy` and update src/components/DiceGame.json.',
